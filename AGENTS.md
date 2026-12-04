@@ -56,9 +56,9 @@ components/ReportDocument.tsx      → renders the 5-page A4 PDF
 ### 2.3 The Scoring Model (DO NOT CHANGE without client approval)
 
 - **Expected position** = determined by `stageForAge(assessedExact)` — the child's exact corrected age picks both the expected phase and their position inside its box.
-- **Age baseline** = 100% means the child has reached milestones exactly up to that point in the current box.
+- **Age baseline** = the whole space below the red age line is 100%. Filling it up to the line = 100%; unfilled space lowers the score in proportion (zero milestones = 0%, at any age). Agreed 4 Dec 2026.
 - **Box credit** = each full box beyond the age point contributes +20%; a partial box contributes its proportion of scored YES answers.
-- **Below-age adjustment** = each missing portion before the age point subtracts its proportional share of 20%.
+- **Formula** = `(filledBelowLine / expectedBoxes) × 100 + boxesAboveLine × 20` — `measureAgainstAgeLine()` + `combineLinePercent()` in `lib/scoring.ts`.
 - **Grade thresholds**: boundaries belong to the weaker tier — A++ > 120%, A+ > 100–120%, A > 80–100%, A- > 60–80%, Very weak > 40–60%, Extremely weak > 20–40%, Severely weak 0–20%.
 - **Overall grade** = the arithmetic average of the six competence percentages.
 - **Precision** = retain partial-box decimals for grading and the overall average; round only when displaying a percentage. See `docs/grading/grading_logic.md` for the full approved contract.
@@ -143,6 +143,7 @@ milestone_videos (id, stage_id, domain, title, description, redirect_url, thumbn
 | B13 | School assessment paywall blocker, JSONB write race conditions, and CMS stale cache | `app/children/[id]/pay/page.tsx`, `lib/data/assessments.ts`, `lib/cms.ts`, `components/ReportDocument.tsx` | ✅ Fixed — school accounts and active credits bypass paywall, async write queues serialize responses, cache invalidation wired |
 | B14 | Age-relative scores and charts disagreed; overall grades could be demoted below their average | `lib/scoring.ts`, `components/ReportDocument.tsx` | ✅ Fixed — proportional 20-point box scoring, truthful cell fills, direct overall average |
 | B15 | Low competency grades and summaries collapsed into one status; partial scores were rounded before averaging | `lib/scoring.ts`, `lib/narrative.ts`, CMS | ✅ Fixed — seven-tier age-line scale, unrounded calculation, dedicated CMS notes and migration 0031 |
+| B16 | Zero-milestone competences still scored 72% (A-) because each missing box below the age line only cost 20 points | `lib/scoring.ts`, `docs/grading/grading_logic.md` | ✅ Fixed — space below the red line normalised to 100%; above-line boxes still +20 |
 
 ### ⚠️ Action Required After These Fixes
 1. **Apply migration 0023**: `npx supabase db push` — fixes the RLS policy

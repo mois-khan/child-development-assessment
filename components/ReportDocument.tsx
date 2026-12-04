@@ -416,7 +416,7 @@ export function ReportDocument({
                <div className="flex-shrink-0">
                 <div className="flex flex-col items-center justify-center min-w-[80px] sm:min-w-[100px] px-3 py-1.5 sm:px-4 sm:py-2.5 rounded-xl border-[3px] border-[#4D1435] bg-[#4D1435] text-white shadow-md">
                   <span className="text-xl sm:text-2xl font-black tracking-tight leading-none">{STATUSES[result.overallStatus].code}</span>
-                  <span className="text-xs sm:text-xs font-bold mt-0.5 opacity-80">{Math.round(result.domainScores.reduce((acc, curr) => acc + (curr.percent || 0), 0) / (result.domainScores.length || 1) * 100)}%</span>
+                  <span className="text-xs sm:text-xs font-bold mt-0.5 opacity-80">{Math.round(result.overallDq ?? 0)}%</span>
                 </div>
              </div>
           </div>
@@ -496,6 +496,23 @@ export function ReportDocument({
                     </div>
                   )
                 })}
+              </div>
+
+              {/* Score row: one score per competence, aligned to its column.
+                  The overall score top-right is the average of these six. */}
+              <div className="flex border-t-[2px] border-[#4D1435] text-center">
+                 <div className="w-[180px] border-r-[2px] border-[#4D1435] flex items-center justify-center py-1.5 bg-[#4d4d4d] text-white text-[8px] font-extrabold uppercase">
+                   Score
+                 </div>
+                 {[...inputDomainCodes, ...outputDomainCodes].map((c, i, all) => {
+                   const score = result.domainScores.find(d => d.domain === c)!;
+                   return (
+                     <div key={c} className={`flex-1 flex flex-col items-center justify-center py-1.5 ${i !== all.length - 1 ? 'border-r border-gray-300' : ''}`}>
+                       <span className="text-[11px] font-black text-[#4D1435] leading-none">{Math.round(score.percent * 100)}%</span>
+                       <span className="text-[8px] font-bold text-[#1D1D1B] mt-0.5 leading-none">{STATUSES[score.status].code}</span>
+                     </div>
+                   )
+                 })}
               </div>
            </div>
            </div>
