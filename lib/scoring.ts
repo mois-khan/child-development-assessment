@@ -369,6 +369,89 @@ export function neurologicalAge(
 }
 
 /* ────────────────────────────────────────────────────────────────────────────
+ * Scoring against the red age line
+ * ──────────────────────────────────────────────────────────────────────────*/
+
+export interface AgeLineMeasure {
+  /** Boxes the child is expected to have filled at their exact age (e.g. 1.4). */
+  expectedBoxes: number;
+  /** Share (0–1) of that expected space the child has actually filled. */
+  belowLineShare: number;
+  /** Boxes filled beyond the age line, partial boxes included (e.g. 1.77). */
+  boxesAboveLine: number;
+}
+
+/**
+ * Compares one competence's box fills with where the red age line sits.
+ *
+ * `stageProgress` is 0–1 per stage; `startOrder` and `ageProgress` locate the
+ * line (a child of 45 days sits 1/3 of the way into Phase II: order 2, 0.33).
+ */
+export function measureAgainstAgeLine(
+  stageProgress: Record<string, number>,
+  startOrder: number,
+  ageProgress: number,
+): AgeLineMeasure {
+  let expectedBoxes = 0;
+  let filledBelow = 0;
+  let boxesAboveLine = 0;
+  for (const stage of BRAIN_STAGES) {
+    const expected =
+      stage.order < startOrder ? 1 : stage.order === startOrder ? ageProgress : 0;
+    const actual = stageProgress[stage.id] ?? 0;
+    expectedBoxes += expected;
+    filledBelow += Math.min(actual, expected);
+    boxesAboveLine += Math.max(0, actual - expected);
+  }
+  return {
+    expectedBoxes,
+    // A newborn has no space below the line yet, so there is nothing to miss.
+    belowLineShare: expectedBoxes > 0 ? filledBelow / expectedBoxes : 1,
+    boxesAboveLine,
+  };
+}
+
+/**
+ * Turns the two halves of the age-line measurement into one percentage.
+ *
+ * Agreed in the 4 Dec 2026 meeting: the whole space below the red line is
+ * 100%. Reaching the line scores 100%, and every unfilled part of that space
+ * lowers the score in proportion — zero milestones is 0%, whatever the age.
+ */
+export function combineLinePercent(
+  belowLineShare: number,
+  boxesAboveLine: number,
+): number {
+  // Above the line keeps the 18 Nov agreement: each box filled beyond the
+  // child's age adds 20 points (a 7-day-old completing Phases I and II ≈ 135%).
+  return belowLineShare * 100 + boxesAboveLine * POINTS_PER_STAGE;
+}
+
+/**
+ * The chart milestones (box numbers, as printed in each box's corner) that sit
+ * below the child's red age line but are not yet filled, across all six
+ * competences, in ascending order. These are what the recommendation tells the
+ * family to work on first.
+ */
+export function laggingMilestones(result: AssessmentResult): number[] {
+  const { stage: lineStage, progress: lineProgress } = stageProgressForAge(
+    result.assessedExactMonths,
+  );
+  const numbers: number[] = [];
+  for (const score of result.domainScores) {
+    for (const stage of BRAIN_STAGES) {
+      const expected =
+        stage.order < lineStage.order ? 1 : stage.order === lineStage.order ? lineProgress : 0;
+      if (expected === 0) continue;
+      if ((score.stageProgress[stage.id] ?? 0) < expected) {
+        numbers.push(cellFor(stage.id, score.domain).number);
+      }
+    }
+  }
+  return numbers.sort((a, b) => a - b);
+}
+
+/* ────────────────────────────────────────────────────────────────────────────
  * The full result
  * ──────────────────────────────────────────────────────────────────────────*/
 
@@ -450,24 +533,16 @@ export function scoreAssessment(input: ScoreInput): AssessmentResult {
       }),
     ) as Record<string, number>;
 
-    // 100 means the child has reached exactly the point their corrected age
-    // occupies on the chart. Each box contributes 20 points above or below
-    // that baseline; partial boxes contribute their answered share. A child
-    // seven days into Phase I who completes it earns (1 - 7/30) × 20 points,
-    // then earns proportional credit for any later box they have started.
-    let finalPercent = 100;
-    for (const stage of BRAIN_STAGES) {
-      const expectedCompletion =
-        stage.order < start.order
-          ? 1
-          : stage.id === start.id
-            ? expectedPosition.progress
-            : 0;
-      finalPercent += (stageProgress[stage.id] - expectedCompletion) * POINTS_PER_STAGE;
-    }
+    // Split the chart at the red age line. Below it: how much of the space the
+    // child was expected to fill is actually filled. Above it: how many boxes
+    // (or parts of boxes) the child has filled beyond their age.
+    const line = measureAgainstAgeLine(stageProgress, start.order, expectedPosition.progress);
     // Keep partial-box precision for the grade and the six-competence average.
     // Rendering is responsible for rounding the percentage shown to families.
-    finalPercent = Math.max(0, finalPercent);
+    const finalPercent = Math.max(
+      0,
+      combineLinePercent(line.belowLineShare, line.boxesAboveLine),
+    );
     const status: StatusCode = statusFromPercent(finalPercent);
 
     const nMonths = neurologicalAge(

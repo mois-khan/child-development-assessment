@@ -29,23 +29,22 @@ export { resolveReportView } from "@/lib/storage/resolve-report";
 // ─── Side-effectful: storeReportSnapshot ─────────────────────────────────────
 
 /**
- * Full pipeline: generate PDF (via Puppeteer) → upload to R2 → persist URL.
+ * Upload an already generated report PDF to R2 and persist its URL.
  *
- * This is intentionally fire-and-forget friendly — the caller can await it
- * or skip awaiting; a failure here must NEVER fail the assessment completion.
+ * The caller generates the PDF once (lib/pdf/generate.ts) and reuses the same
+ * bytes for the email, so the slow Chrome render happens a single time.
+ * A failure here must NEVER fail the assessment completion.
  *
  * @param assessmentId  The UUID of the just-completed assessment
- * @param reportPageUrl The full URL of the /report/[id] page to render
- * @param cookies       Auth cookies to pass to Puppeteer for a protected page
+ * @param pdfBuffer     The rendered report PDF
  *
  * @returns The public R2 URL, or null if storage is not configured
  */
 export async function storeReportSnapshot(
   assessmentId: string,
-  reportPageUrl: string,
-  cookies: Array<{ name: string; value: string; domain: string; path: string }>
+  pdfBuffer: Buffer
 ): Promise<string | null> {
-  // 1. Validate R2 config before doing expensive PDF generation
+  // 1. Validate R2 config
   const { getR2ConfigFromEnv, validateR2Config, uploadReportPdf } = await import(
     "@/lib/storage/r2"
   );
@@ -56,17 +55,11 @@ export async function storeReportSnapshot(
     return null;
   }
 
-  // 2. Generate the PDF via Puppeteer
-  const { generateReportPdf } = await import("@/lib/pdf/generate");
-  console.log(`[report-storage] Generating PDF for assessment ${assessmentId}…`);
-  const pdfBuffer = await generateReportPdf(reportPageUrl, cookies as any);
-  console.log(`[report-storage] PDF generated (${pdfBuffer.length} bytes).`);
-
-  // 3. Upload to Cloudflare R2
+  // 2. Upload to Cloudflare R2
   const { url } = await uploadReportPdf(assessmentId, pdfBuffer, r2Config);
   console.log(`[report-storage] Uploaded to R2: ${url}`);
 
-  // 4. Persist the URL to Supabase — write-once: only update if still NULL
+  // 3. Persist the URL to Supabase — write-once: only update if still NULL
   //    We use the service-role client because:
   //      a) RLS on assessments blocks UPDATE for completed records from client
   //      b) This runs server-side in an API route

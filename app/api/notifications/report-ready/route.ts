@@ -4,6 +4,12 @@ import { cookies } from "next/headers";
 import { notifyUser } from "@/lib/notifications/send";
 import { storeReportSnapshot } from "@/lib/storage/report-storage";
 
+// Rendering the report in headless Chrome and uploading it takes well over
+// Vercel's default function limit; without this the function is killed
+// mid-render and no snapshot is ever saved.
+export const runtime = "nodejs";
+export const maxDuration = 60;
+
 /**
  * Fired right after a parent (or school) finishes an assessment.
  *
@@ -78,12 +84,25 @@ export async function POST(request: Request) {
     }));
 
     let snapshotUrl: string | null = null;
+    let pdfBuffer: Buffer | null = null;
 
+    // Render once; the same bytes go to R2 and to the email.
     try {
-      snapshotUrl = await storeReportSnapshot(assessmentId, reportPageUrl, pptrCookies);
-      console.log(`[report-ready] Snapshot: ${snapshotUrl ?? "R2 not configured, skipped"}`);
-    } catch (snapshotErr) {
-      console.error("[report-ready] Snapshot failed (non-fatal):", snapshotErr);
+      const { generateReportPdf } = await import("@/lib/pdf/generate");
+      console.log(`[report-ready] Generating PDF for ${assessmentId}…`);
+      pdfBuffer = await generateReportPdf(reportPageUrl, pptrCookies as any);
+      console.log(`[report-ready] PDF generated (${pdfBuffer.length} bytes).`);
+    } catch (pdfErr) {
+      console.error("[report-ready] PDF generation failed (non-fatal):", pdfErr);
+    }
+
+    if (pdfBuffer) {
+      try {
+        snapshotUrl = await storeReportSnapshot(assessmentId, pdfBuffer);
+        console.log(`[report-ready] Snapshot: ${snapshotUrl ?? "R2 not configured, skipped"}`);
+      } catch (snapshotErr) {
+        console.error("[report-ready] Snapshot failed (non-fatal):", snapshotErr);
+      }
     }
 
     // ── Step 3: Email the PDF (best-effort) ──────────────────────────────────
@@ -92,12 +111,8 @@ export async function POST(request: Request) {
     if (userEmail) targetEmails.add(userEmail);
     if (child.parent_email) targetEmails.add(child.parent_email);
 
-    if (targetEmails.size > 0 && process.env.SENDGRID_API_KEY) {
+    if (pdfBuffer && targetEmails.size > 0 && process.env.SENDGRID_API_KEY) {
       try {
-        console.log(`[report-ready] Generating PDF for email (${assessmentId})…`);
-        const { generateReportPdf } = await import("@/lib/pdf/generate");
-        const pdfBuffer = await generateReportPdf(reportPageUrl, pptrCookies as any);
-
         const { sendReportEmail } = await import("@/lib/email/send");
         await sendReportEmail({
           to: Array.from(targetEmails),
@@ -110,7 +125,7 @@ export async function POST(request: Request) {
       }
     } else {
       console.log(
-        `[report-ready] Email skipped — emails: ${targetEmails.size}, SENDGRID configured: ${!!process.env.SENDGRID_API_KEY}`
+        `[report-ready] Email skipped — pdf: ${!!pdfBuffer}, emails: ${targetEmails.size}, SENDGRID configured: ${!!process.env.SENDGRID_API_KEY}`
       );
     }
 

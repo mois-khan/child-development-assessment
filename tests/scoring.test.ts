@@ -13,11 +13,12 @@ import {
   stageStartMonths,
 } from "@/lib/stage";
 import { __setItemBankForTests } from "@/lib/item-bank";
-import { domainNote } from "@/lib/narrative";
+import { domainNote, laggingRecommendation } from "@/lib/narrative";
 import {
   MIN_AGE_FOR_DQ,
   PASS_THRESHOLD,
   achievedStageFor,
+  laggingMilestones,
   neurologicalAge,
   nextStageFor,
   readCell,
@@ -365,9 +366,11 @@ describe("what the chart says about the result", () => {
     });
     const auditory = result.domainScores.find((score) => score.domain === "auditory")!;
 
-    assert.equal(auditory.percent, 0.5333333333333333);
-    assert.equal(auditory.status, "very_weak");
-    assert.match(domainNote(auditory, child), /significant developmental gap/i);
+    // 33 months is 2/3 into Phase VI-B: 6.67 boxes expected below the line.
+    // Filled: Phases I–IV plus 1/3 of Phase V = 4.33 → 4.33 / 6.67 = 65%.
+    assert.ok(Math.abs(auditory.percent - 0.65) < 1e-9, `got ${auditory.percent}`);
+    assert.equal(auditory.status, "A-");
+    assert.ok(domainNote(auditory, child).length > 0);
   });
 
   test("a seven-day-old gains proportional credit for fully completed boxes ahead of age", () => {
@@ -423,7 +426,9 @@ describe("what the chart says about the result", () => {
     const average =
       result.domainScores.reduce((sum, score) => sum + score.percent * 100, 0) / DOMAINS.length;
     assert.equal(result.overallDq, average);
-    assert.equal(result.overallStatus, "A++");
+    // Five competences at 135.33% and auditory at 0% average to 112.78%:
+    // the overall grade is that average, not the weakest competence.
+    assert.equal(result.overallStatus, "A+");
     assert.equal(result.overallRaisedBy, null);
   });
 
@@ -437,7 +442,39 @@ describe("what the chart says about the result", () => {
     });
     for (const d of result.domainScores) {
       assert.equal(d.stageProgress.s1, 0);
-      assert.equal(d.status, "A");
+      // Nothing below the age line is filled, so the score is 0%.
+      assert.equal(d.percent, 0);
+      assert.equal(d.status, "severely_weak");
+    }
+  });
+
+  test("the whole space below the age line is 100%: zero milestones scores 0% (QA45 days)", () => {
+    // 45 days before ON. Old rule: 100 − 20 − 8 = 72% (A-) for zero milestones.
+    const child: Child = { name: "QA45", dob: "2026-07-18", gender: "other" };
+    const result = scoreAssessment({
+      child,
+      assessedOn: ON,
+      responses: fill({ s1: 0, s2: 0 }, 1.5),
+      stagesByDomain: everyDomain(["s1", "s2"]),
+    });
+    for (const d of result.domainScores) {
+      assert.equal(d.percent, 0);
+      assert.equal(d.status, "severely_weak");
+    }
+  });
+
+  test("a partly filled space below the line scores its proportion of 100%", () => {
+    // 45 days: 1 + 1/3 boxes expected. Phase I filled, Phase II not → 1 / 1.33 = 75%.
+    const child: Child = { name: "QA45", dob: "2026-07-18", gender: "other" };
+    const result = scoreAssessment({
+      child,
+      assessedOn: ON,
+      responses: fill({ s1: 1, s2: 0 }, 1.5),
+      stagesByDomain: everyDomain(["s1", "s2"]),
+    });
+    for (const d of result.domainScores) {
+      assert.ok(Math.abs(d.percent - 0.75) < 1e-9, `got ${d.percent}`);
+      assert.equal(d.status, "A-");
     }
   });
 });
@@ -541,5 +578,33 @@ describe("age", () => {
     assert.ok(correctionMonths(32, 6) > 1.5);
     assert.equal(correctionMonths(38, 6), 0);
     assert.equal(correctionMonths(32, 24), 0);
+  });
+});
+
+describe("lagging milestones in the recommendation", () => {
+  const child: Child = { name: "QA45", dob: "2026-07-18", gender: "other" };
+
+  test("lists every unfilled box below the age line, by chart number", () => {
+    // 45 days: Phase I and a third of Phase II lie below the line.
+    const result = scoreAssessment({
+      child,
+      assessedOn: ON,
+      responses: fill({ s1: 1, s2: 0 }, 1.5),
+      stagesByDomain: everyDomain(["s1", "s2"]),
+    });
+    const phaseTwo = DOMAINS.map((d) => cellFor("s2", d.code).number).sort((a, b) => a - b);
+    assert.deepEqual(laggingMilestones(result), phaseTwo);
+    assert.match(laggingRecommendation(result, child), /^QA45 needs to urgently work on milestones /);
+  });
+
+  test("is empty when the child has reached the line everywhere", () => {
+    const result = scoreAssessment({
+      child,
+      assessedOn: ON,
+      responses: fill({ s1: 1, s2: 1 }, 1.5),
+      stagesByDomain: everyDomain(["s1", "s2"]),
+    });
+    assert.deepEqual(laggingMilestones(result), []);
+    assert.equal(laggingRecommendation(result, child), "");
   });
 });

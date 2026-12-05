@@ -3,6 +3,7 @@ import { STAGE_BY_ID } from "@/content/stages";
 import type { AssessmentResult, Child, DomainScore } from "./types";
 import { formatAge, formatExactAge } from "./age";
 import { getCmsText } from "./cms";
+import { laggingMilestones } from "./scoring";
 
 export function headline(result: AssessmentResult, child: Child): string {
   const name = child.name;
@@ -175,6 +176,30 @@ export function nextSteps(result: AssessmentResult, child: Child): string[] {
   );
 
   return steps;
+}
+
+/**
+ * The urgent-work sentence that opens the overall recommendation when any
+ * milestone below the age line is unfilled. Empty when nothing is lagging.
+ */
+export function laggingRecommendation(result: AssessmentResult, child: Child): string {
+  const lagging = laggingMilestones(result);
+  if (lagging.length === 0) return "";
+  const list =
+    lagging.length === 1
+      ? `${lagging[0]}`
+      : `${lagging.slice(0, -1).join(", ")} and ${lagging[lagging.length - 1]}`;
+  return getCmsText(
+    "report_lagging_recommendation",
+    "{name} needs to urgently work on milestone{plural} {milestones} to cover up the lag using the videos given in the summary of the relevant competence.",
+    { name: child.name, milestones: list, plural: lagging.length === 1 ? "" : "s" },
+  );
+}
+
+export const MILESTONE_SOURCE = "Milestones adopted from the Glenn Doman Brain Development Profile.";
+
+export function getMilestoneSource(): string {
+  return getCmsText("report_milestone_source", MILESTONE_SOURCE);
 }
 
 export const DISCLAIMER =

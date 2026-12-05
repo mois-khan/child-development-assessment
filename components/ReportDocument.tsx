@@ -5,7 +5,7 @@ import { useSearchParams } from "next/navigation";
 import { DOMAINS, DOMAIN_BY_CODE, INPUT_DOMAINS, OUTPUT_DOMAINS } from "@/content/domains";
 import { formatAge, formatExactAge, summariseAge } from "@/lib/age";
 import { PLATFORM_NAME, PLATFORM_SHORT, phaseLabel, reportName } from "@/lib/naming";
-import { DISCLAIMER, getDisclaimer, domainNote, headline, nextSteps, summary, overallSummary } from "@/lib/narrative";
+import { DISCLAIMER, getDisclaimer, getMilestoneSource, domainNote, headline, laggingRecommendation, nextSteps, summary, overallSummary } from "@/lib/narrative";
 import { STATUS_SEVERITY, STATUSES, scoreAssessment } from "@/lib/scoring";
 import { itemBankReady, primeItemBank } from "@/lib/item-bank";
 import { primeCmsBank, cmsReady } from "@/lib/cms";
@@ -174,6 +174,7 @@ export function ReportDocument({
   };
 
   const reversedStages = [...BRAIN_STAGES].reverse();
+  const lagging = laggingRecommendation(result, child);
   const inputDomainCodes = INPUT_DOMAINS;
   const outputDomainCodes = OUTPUT_DOMAINS;
   
@@ -190,11 +191,17 @@ export function ReportDocument({
 
   const renderCellFill = (stage: BrainStage, score: DomainScore) => {
     const fillHeight = getFillHeight(stage, score);
-    if (fillHeight === 0) return null;
-    const color = STAGE_COLORS[stage.id];
     const cell = cellFor(stage.id, score.domain as any);
+    // Milestone number in the box corner, as on the printed chart, so the
+    // recommendation's "milestones 7 and 8" can be found on the page.
+    const number = (
+      <span className="absolute top-[1px] left-[2px] z-20 text-[6px] font-bold text-gray-500 leading-none">{cell?.number}</span>
+    );
+    if (fillHeight === 0) return number;
+    const color = STAGE_COLORS[stage.id];
     return (
       <>
+        {number}
         <div 
           className="absolute bottom-0 left-0 w-full" 
           style={{ 
@@ -302,7 +309,9 @@ export function ReportDocument({
         </button>
       </div>
 
-      <main className="bg-gray-100 min-h-screen py-4 sm:py-8 print:py-0 print:bg-white flex flex-col items-center print:block print:min-h-0">
+      {/* data-report-ready tells the PDF snapshotter (lib/pdf/generate.ts)
+          that data, question bank and CMS text have all loaded. */}
+      <main data-report-ready="true" className="bg-gray-100 min-h-screen py-4 sm:py-8 print:py-0 print:bg-white flex flex-col items-center print:block print:min-h-0">
         {/* Desktop View Mode Switcher */}
         <div className="no-print hidden sm:flex items-center justify-center mb-6 gap-2">
           <div className="inline-flex rounded-full bg-gray-200/90 p-1 shadow-inner border border-gray-300">
@@ -376,12 +385,8 @@ export function ReportDocument({
           <div className="text-center mt-2 sm:mt-4 mb-3 sm:mb-4 flex justify-center">
              <Wordmark height={140} className="h-[45px] sm:h-[100px] print:h-[90px] w-auto" />
           </div>
-          <div className="w-full mt-2 sm:mt-4 mb-2 sm:mb-4 flex justify-center px-2 sm:px-0">
-            <div className="flex flex-col items-center max-w-full w-fit mx-auto">
-              <div className="flex justify-center w-full max-w-[95%] mx-auto mb-0 sm:mb-2">
-                <img src="/ECCTR.svg" alt="ECCTRACTION PLAN" className="w-[320px] sm:w-[650px] print:w-[620px] h-auto object-contain object-center" />
-              </div>
-            </div>
+          <div className="w-full mt-2 sm:mt-4 mb-2 sm:mb-4">
+            <img src="/ECCTR.svg" alt="ECCTRACTION PLAN" className="block w-full h-auto object-contain object-center" />
           </div>
           
           <p className="mt-3 sm:mt-4 text-[0.85rem] sm:text-[1rem] print:text-[13px] leading-relaxed text-[#1D1D1B] text-justify font-medium">
@@ -416,7 +421,7 @@ export function ReportDocument({
                <div className="flex-shrink-0">
                 <div className="flex flex-col items-center justify-center min-w-[80px] sm:min-w-[100px] px-3 py-1.5 sm:px-4 sm:py-2.5 rounded-xl border-[3px] border-[#4D1435] bg-[#4D1435] text-white shadow-md">
                   <span className="text-xl sm:text-2xl font-black tracking-tight leading-none">{STATUSES[result.overallStatus].code}</span>
-                  <span className="text-xs sm:text-xs font-bold mt-0.5 opacity-80">{Math.round(result.domainScores.reduce((acc, curr) => acc + (curr.percent || 0), 0) / (result.domainScores.length || 1) * 100)}%</span>
+                  <span className="text-xs sm:text-xs font-bold mt-0.5 opacity-80">{Math.round(result.overallDq ?? 0)}%</span>
                 </div>
              </div>
           </div>
@@ -497,6 +502,23 @@ export function ReportDocument({
                   )
                 })}
               </div>
+
+              {/* Score row: one score per competence, aligned to its column.
+                  The overall score top-right is the average of these six. */}
+              <div className="flex border-t-[2px] border-[#4D1435] text-center">
+                 <div className="w-[180px] border-r-[2px] border-[#4D1435] flex items-center justify-center py-1.5 bg-[#4d4d4d] text-white text-[8px] font-extrabold uppercase">
+                   Score
+                 </div>
+                 {[...inputDomainCodes, ...outputDomainCodes].map((c, i, all) => {
+                   const score = result.domainScores.find(d => d.domain === c)!;
+                   return (
+                     <div key={c} className={`flex-1 flex flex-col items-center justify-center py-1.5 ${i !== all.length - 1 ? 'border-r border-gray-300' : ''}`}>
+                       <span className="text-[11px] font-black text-[#4D1435] leading-none">{Math.round(score.percent * 100)}%</span>
+                       <span className="text-[8px] font-bold text-[#1D1D1B] mt-0.5 leading-none">{STATUSES[score.status].code}</span>
+                     </div>
+                   )
+                 })}
+              </div>
            </div>
            </div>
         </div>
@@ -519,7 +541,7 @@ export function ReportDocument({
                    const romanDomain = ["I", "II", "III", "IV", "V", "VI"][domain.order - 1];
 
                    return (
-                     <div key={score.domain} className="flex flex-col border-b border-gray-200 pb-3 last:border-0 last:pb-0">
+                     <div key={score.domain} className="flex flex-col border-b border-gray-200 pb-3 last:border-0 last:pb-0 break-inside-avoid">
                         <div className="flex flex-row justify-between items-center mb-2.5 border-b border-[#4D1435] pb-1.5 gap-2">
                              <h2 className="text-[12px] sm:text-[14px] font-bold uppercase text-[#4D1435] tracking-tight flex items-center min-w-0 flex-1">
                                <span className="mr-2 border-2 border-[#4D1435] rounded-full w-4 h-4 sm:w-5 sm:h-5 inline-flex items-center justify-center text-[8px] sm:text-[9.5px] shrink-0 font-bold">{romanDomain}</span>
@@ -531,7 +553,7 @@ export function ReportDocument({
                             </div>
                           </div>
 
-                        <div className="flex flex-col sm:flex-row gap-5 items-start">
+                        <div className="flex flex-col sm:flex-row print:flex-row gap-5 items-start">
                            {/* Mini Chart — h-fit self-start ensures border hugs rows tightly with no extra white space */}
                            <div className="w-[290px] shrink-0 border-[2px] border-[#4D1435] flex flex-col font-sans text-[9px] h-fit self-start relative">
                               <div className="flex border-b-[2px] border-[#4D1435] text-center font-extrabold text-white py-1 bg-[#4d4d4d] uppercase text-[7.5px] tracking-wide">
@@ -603,7 +625,7 @@ export function ReportDocument({
              <h2 className="text-[1.15rem] sm:text-2xl font-extrabold uppercase text-[#4D1435] tracking-wide">OVERALL RESULT:</h2>
                <div className="flex flex-col items-center justify-center min-w-[80px] sm:min-w-[140px] px-4 sm:px-8 py-2 sm:py-4 rounded-xl sm:rounded-2xl border-[3px] sm:border-[5px] border-[#4D1435] bg-[#4D1435] text-white shadow-xl shrink-0">
                <span className="text-3xl sm:text-5xl font-black tracking-tight leading-none">{STATUSES[result.overallStatus].code}</span>
-               <span className="text-xs sm:text-lg font-bold mt-1 sm:mt-1.5 opacity-80">{Math.round(result.domainScores.reduce((acc, curr) => acc + (curr.percent || 0), 0) / (result.domainScores.length || 1) * 100)}%</span>
+               <span className="text-xs sm:text-lg font-bold mt-1 sm:mt-1.5 opacity-80">{Math.round(result.overallDq ?? 0)}%</span>
              </div>
            </div>
 
@@ -614,8 +636,11 @@ export function ReportDocument({
 
              <div>
                <h3 className="text-xl font-bold uppercase text-[#4D1435] tracking-wider mb-4">Recommendation:</h3>
+               {lagging && (
+                 <p className="text-xl leading-[2] text-gray-800 font-medium mb-4">{lagging}</p>
+               )}
                <p className="text-xl leading-[2] text-gray-800 font-medium">
-                  <span className="font-bold underline px-1">{child.name}</span> needs to join <span className="font-bold">Phase {startStage.roman} Course</span> of the KGKP for further enhancement of his/her Competencies to raise the IQ. Please use the link below to explore the Course to help you make a decision to continue further.
+                  {lagging && "Thereafter, "}<span className="font-bold underline px-1">{child.name}</span> needs to join <span className="font-bold">Phase {startStage.roman} Course</span> of the KGKP for further enhancement of his/her Competencies to raise the IQ. Please use the link below to explore the Course to help you make a decision to continue further.
                </p>
                
                <div className="mt-8">
@@ -634,7 +659,7 @@ export function ReportDocument({
                {getDisclaimer()}
              </p>
              <p className="mt-4 text-[0.85rem] text-gray-500 font-medium">
-                Milestones adapted from the CDC <em>Learn the Signs. Act Early.</em> checklists, the NIDCD hearing and communication checklist, and WHO motor milestone data.
+                {getMilestoneSource()}
              </p>
            </div>
         </A4Page>

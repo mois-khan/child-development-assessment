@@ -16,7 +16,6 @@ import {
   IconCheck,
   IconClock,
   IconHeart,
-  IconShield,
   IconSparkle,
   IconStarFilled,
   IconTrophy,
@@ -41,29 +40,21 @@ const TRUST = [
 const STEPS: {
   title: string;
   body: string;
-  image: string;
-  alt: string;
   tint: string;
 }[] = [
   {
     title: "Add your child",
-    body: "Name, birthday, a photo if you like. We work out their age and pick the exact module built for it; nothing you see will be irrelevant.",
-    image: "/images/play-blocks.jpg",
-    alt: "A baby playing with wooden blocks",
+    body: "Name, date of birth, a photo if you like. You will get the exact questionnaire for 6 competencies for the age of your child.",
     tint: "var(--sec-manual)",
   },
   {
     title: "Answer what you see today",
-    body: "Short, friendly questions, one at a time, each with a simple way to assess together. Around ten minutes, and you can stop and come back.",
-    image: "/images/parent-reading.jpg",
-    alt: "A parent reading a book with their child",
+    body: "Short, friendly questions, one at a time, each with a simple yes/no answer. Around 10 minutes and you are done.",
     tint: "var(--sec-language)",
   },
   {
     title: "Get a report you keep",
-    body: "Clear progress bars across all six areas, a plain-language summary, videos to watch together, and the next course to take.",
-    image: "/images/outdoor-play.jpg",
-    alt: "A child playing outdoors in autumn leaves",
+    body: "Clear progress bars across all 6 competencies, a plain language summary, videos to watch if there are lags in the milestones, and you are on your way to a genius child.",
     tint: "var(--sec-visual)",
   },
 ];
@@ -95,18 +86,18 @@ export default function Home() {
                   className="display animate-rise mt-6"
                   style={{ animationDelay: "60ms" }}
                 >
-                  Every child is born a genius.
+                  Every child is born with a potential to become a genius.
                   <br />
-                  <span style={{ color: "var(--accent)" }}>Let&rsquo;s find theirs.</span>
+                  <span style={{ color: "var(--accent)" }}>Your child can become one too.</span>
                 </h1>
 
                 <p
                   className="lede animate-rise mt-6 max-w-[52ch]"
                   style={{ animationDelay: "120ms" }}
                 >
-                  A ten-minute milestone assessment across the six areas of your child&rsquo;s brain
-                  development, with a keepsake report, videos, and the exact next step for
-                  the stage they&rsquo;re in right now.
+                  Take this 10-minute milestones assessment across the 6 areas of your
+                  child&rsquo;s brain development profile and get a keepsake report, videos,
+                  and the exact next step that you need to take.
                 </p>
 
                 <div
@@ -127,8 +118,7 @@ export default function Home() {
                 >
                   {[
                     { icon: <IconClock size={17} />, text: "About 10 minutes" },
-                    { icon: <IconShield size={17} />, text: "Kept private to your account" },
-                    { icon: <IconBolt size={17} />, text: "Instant report" },
+                    { icon: <IconBolt size={17} />, text: "Instant report on your email ID" },
                   ].map((f) => (
                     <li key={f.text} className="flex items-center gap-2">
                       <span className="text-accent">{f.icon}</span>
@@ -266,36 +256,38 @@ export default function Home() {
               align="center"
             />
 
-            <div className="mt-12 grid gap-6 lg:grid-cols-3">
+            {/* Roadmap: numbered stops joined by a dotted line — across on
+                wide screens, down the left edge on phones. */}
+            <ol className="relative mt-12 grid list-none gap-10 p-0 lg:grid-cols-3 lg:gap-6">
+              <span
+                aria-hidden
+                className="absolute left-[16.67%] right-[16.67%] top-7 hidden border-t-[3px] border-dotted border-[var(--ink-3)] opacity-60 lg:block"
+              />
               {STEPS.map((s, i) => (
-                <Card
+                <li
                   key={s.title}
-                  variant="clay"
-                  className="lift animate-rise overflow-hidden"
+                  className="animate-rise relative flex gap-5 lg:flex-col lg:items-center lg:text-center"
                   style={{ animationDelay: `${i * 80}ms` }}
                 >
-                  <div className="photo-frame relative h-52 w-full overflow-hidden">
-                    <Image
-                      src={s.image}
-                      alt={s.alt}
-                      width={640}
-                      height={420}
-                      className="h-full w-full object-cover"
-                    />
+                  {i < STEPS.length - 1 && (
                     <span
-                      className="absolute left-4 top-4 grid size-11 place-items-center rounded-2xl text-base font-extrabold text-white shadow-[var(--clay)]"
-                      style={{ background: s.tint, fontFamily: "var(--font-display)" }}
-                    >
-                      {i + 1}
-                    </span>
-                  </div>
-                  <div className="p-6">
+                      aria-hidden
+                      className="absolute -bottom-10 left-7 top-14 border-l-[3px] border-dotted border-[var(--ink-3)] opacity-60 lg:hidden"
+                    />
+                  )}
+                  <span
+                    className="relative z-10 grid size-14 shrink-0 place-items-center rounded-full text-xl font-extrabold text-white shadow-[var(--clay)] ring-8 ring-[var(--ground)]"
+                    style={{ background: s.tint, fontFamily: "var(--font-display)" }}
+                  >
+                    {i + 1}
+                  </span>
+                  <Card variant="clay" className="lift flex-1 p-6 lg:w-full">
                     <h3>{s.title}</h3>
                     <p className="mt-2 text-sm leading-relaxed text-ink-2">{s.body}</p>
-                  </div>
-                </Card>
+                  </Card>
+                </li>
               ))}
-            </div>
+            </ol>
           </Shell>
         </Section>
 
