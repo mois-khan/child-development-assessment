@@ -13,11 +13,12 @@ import {
   stageStartMonths,
 } from "@/lib/stage";
 import { __setItemBankForTests } from "@/lib/item-bank";
-import { domainNote } from "@/lib/narrative";
+import { domainNote, laggingRecommendation } from "@/lib/narrative";
 import {
   MIN_AGE_FOR_DQ,
   PASS_THRESHOLD,
   achievedStageFor,
+  laggingMilestones,
   neurologicalAge,
   nextStageFor,
   readCell,
@@ -577,5 +578,33 @@ describe("age", () => {
     assert.ok(correctionMonths(32, 6) > 1.5);
     assert.equal(correctionMonths(38, 6), 0);
     assert.equal(correctionMonths(32, 24), 0);
+  });
+});
+
+describe("lagging milestones in the recommendation", () => {
+  const child: Child = { name: "QA45", dob: "2026-07-18", gender: "other" };
+
+  test("lists every unfilled box below the age line, by chart number", () => {
+    // 45 days: Phase I and a third of Phase II lie below the line.
+    const result = scoreAssessment({
+      child,
+      assessedOn: ON,
+      responses: fill({ s1: 1, s2: 0 }, 1.5),
+      stagesByDomain: everyDomain(["s1", "s2"]),
+    });
+    const phaseTwo = DOMAINS.map((d) => cellFor("s2", d.code).number).sort((a, b) => a - b);
+    assert.deepEqual(laggingMilestones(result), phaseTwo);
+    assert.match(laggingRecommendation(result, child), /^QA45 needs to urgently work on milestones /);
+  });
+
+  test("is empty when the child has reached the line everywhere", () => {
+    const result = scoreAssessment({
+      child,
+      assessedOn: ON,
+      responses: fill({ s1: 1, s2: 1 }, 1.5),
+      stagesByDomain: everyDomain(["s1", "s2"]),
+    });
+    assert.deepEqual(laggingMilestones(result), []);
+    assert.equal(laggingRecommendation(result, child), "");
   });
 });

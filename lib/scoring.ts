@@ -427,6 +427,30 @@ export function combineLinePercent(
   return belowLineShare * 100 + boxesAboveLine * POINTS_PER_STAGE;
 }
 
+/**
+ * The chart milestones (box numbers, as printed in each box's corner) that sit
+ * below the child's red age line but are not yet filled, across all six
+ * competences, in ascending order. These are what the recommendation tells the
+ * family to work on first.
+ */
+export function laggingMilestones(result: AssessmentResult): number[] {
+  const { stage: lineStage, progress: lineProgress } = stageProgressForAge(
+    result.assessedExactMonths,
+  );
+  const numbers: number[] = [];
+  for (const score of result.domainScores) {
+    for (const stage of BRAIN_STAGES) {
+      const expected =
+        stage.order < lineStage.order ? 1 : stage.order === lineStage.order ? lineProgress : 0;
+      if (expected === 0) continue;
+      if ((score.stageProgress[stage.id] ?? 0) < expected) {
+        numbers.push(cellFor(stage.id, score.domain).number);
+      }
+    }
+  }
+  return numbers.sort((a, b) => a - b);
+}
+
 /* ────────────────────────────────────────────────────────────────────────────
  * The full result
  * ──────────────────────────────────────────────────────────────────────────*/

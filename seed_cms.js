@@ -86,6 +86,18 @@ async function run() {
     content: `This is a developmental screening tool, not a diagnosis. It is based on parent report and is designed to show where a child may benefit from extra support or a closer look by a professional. It cannot diagnose any condition. If you have concerns about your child's development, speak to your doctor, whatever this report says.`,
   });
 
+  blocks.push({
+    id: 'report_lagging_recommendation',
+    description: 'Opening sentence of the overall recommendation (final page), shown only when milestones below the age line are unfilled. Variables: {name}, {milestones}, {plural}.',
+    content: '{name} needs to urgently work on milestone{plural} {milestones} to cover up the lag using the videos given in the summary of the relevant competence.',
+  });
+
+  blocks.push({
+    id: 'report_milestone_source',
+    description: 'Second paragraph of the report disclaimer: where the milestones come from.',
+    content: 'Milestones adopted from the Glenn Doman Brain Development Profile.',
+  });
+
   console.log(`Seeding ${blocks.length} CMS blocks...`);
 
   for (const block of blocks) {
@@ -101,7 +113,7 @@ async function run() {
   }
 
   console.log('\nDone! Total blocks:', blocks.length);
-  console.log('Expected: 42 domain blocks + 1 disclaimer = 43 blocks');
+  console.log('Expected: 42 domain blocks + disclaimer + lagging recommendation + milestone source = 45 blocks');
 }
 
 run().catch(console.error);
