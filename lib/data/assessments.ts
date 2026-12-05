@@ -201,6 +201,9 @@ export async function completeAssessment(id: string): Promise<void> {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ assessmentId: id }),
+    // The page navigates to the report a second later; keepalive stops the
+    // browser from cancelling this request when it does.
+    keepalive: true,
   }).catch(() => {});
 }
 

@@ -309,7 +309,9 @@ export function ReportDocument({
         </button>
       </div>
 
-      <main className="bg-gray-100 min-h-screen py-4 sm:py-8 print:py-0 print:bg-white flex flex-col items-center print:block print:min-h-0">
+      {/* data-report-ready tells the PDF snapshotter (lib/pdf/generate.ts)
+          that data, question bank and CMS text have all loaded. */}
+      <main data-report-ready="true" className="bg-gray-100 min-h-screen py-4 sm:py-8 print:py-0 print:bg-white flex flex-col items-center print:block print:min-h-0">
         {/* Desktop View Mode Switcher */}
         <div className="no-print hidden sm:flex items-center justify-center mb-6 gap-2">
           <div className="inline-flex rounded-full bg-gray-200/90 p-1 shadow-inner border border-gray-300">
