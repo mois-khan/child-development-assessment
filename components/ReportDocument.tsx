@@ -386,7 +386,7 @@ export function ReportDocument({
              <Wordmark height={140} className="h-[45px] sm:h-[100px] print:h-[90px] w-auto" />
           </div>
           <div className="w-full mt-2 sm:mt-4 mb-2 sm:mb-4">
-            <img src="/ECCTR.svg" alt="ECCTRACTION PLAN" className="block w-full h-auto object-contain object-center" />
+            <img src="/KECCTR-report-logo.svg" alt="KECCTR — Kaushalya Early Childhood Competence Tracking Report: Action Plan" className="block w-full h-auto object-contain object-center" />
           </div>
           
           <p className="mt-3 sm:mt-4 text-[0.85rem] sm:text-[1rem] print:text-[13px] leading-relaxed text-[#1D1D1B] text-justify font-medium">
