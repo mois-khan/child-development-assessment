@@ -5,7 +5,7 @@ import { useSearchParams } from "next/navigation";
 import { DOMAINS, DOMAIN_BY_CODE, INPUT_DOMAINS, OUTPUT_DOMAINS } from "@/content/domains";
 import { formatAge, formatExactAge, summariseAge } from "@/lib/age";
 import { PLATFORM_NAME, PLATFORM_SHORT, phaseLabel, reportName } from "@/lib/naming";
-import { DISCLAIMER, getDisclaimer, getMilestoneSource, domainNote, headline, laggingRecommendation, nextSteps, summary, overallSummary } from "@/lib/narrative";
+import { DISCLAIMER, getDisclaimer, getMilestoneSource, domainNote, getReportGuide, headline, laggingRecommendation, nextSteps, summary, overallSummary } from "@/lib/narrative";
 import { STATUS_SEVERITY, STATUSES, scoreAssessment } from "@/lib/scoring";
 import { itemBankReady, primeItemBank } from "@/lib/item-bank";
 import { primeCmsBank, cmsReady } from "@/lib/cms";
@@ -522,6 +522,33 @@ export function ReportDocument({
            </div>
            </div>
         </div>
+
+        {/* How to read this report (parent guide, CMS-editable) */}
+        {(() => {
+          const guide = getReportGuide();
+          return (
+            <div className="mt-3 border-[1.5px] border-[#4D1435] rounded-md px-3 py-2 break-inside-avoid">
+              <h5 className="text-[10px] font-extrabold uppercase tracking-wide text-[#4D1435] mb-1">{guide.title}</h5>
+              <ol className="list-decimal pl-4 space-y-0.5 text-[9px] leading-snug text-[#1D1D1B]">
+                {guide.points.map((p, i) => (
+                  <li key={i}>
+                    {p}
+                    {i === 2 && guide.legend.length > 0 && (
+                      <div className="mt-0.5 ml-1 grid grid-cols-[auto_auto] gap-x-3 w-fit font-semibold text-[#4D1435]">
+                        {guide.legend.map((l) => (
+                          <Fragment key={l.grade}>
+                            <span>{l.grade}</span>
+                            <span>{l.range}</span>
+                          </Fragment>
+                        ))}
+                      </div>
+                    )}
+                  </li>
+                ))}
+              </ol>
+            </div>
+          );
+        })()}
       </A4Page>
 
         {/* Page 3+: Breakdowns */}

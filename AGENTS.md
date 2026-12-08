@@ -152,8 +152,9 @@ milestone_videos (id, stage_id, domain, title, description, redirect_url, thumbn
 2. **Apply migration 0024**: `npx supabase db push` — seeds all correct CMS block IDs
 3. **Apply migration 0030**: `npx supabase db push` — registers /admin/content and exempts schools from assessment payment gate
 4. **Apply migration 0032**: `npx supabase db push` — seeds `report_lagging_recommendation` and `report_milestone_source` (the report falls back to the same default text until then)
-5. **OR run**: `SUPABASE_SERVICE_ROLE_KEY=<key> node seed_cms.js` to seed CMS blocks directly
-6. After seeding, edit block content in admin at `/admin/content`
+5. **Apply migration 0033**: seeds the page-2 parent guide (`report_guide_title`, `report_guide_1`..`5`, `report_guide_legend`); the report falls back to the same default text until then
+6. **OR run**: `SUPABASE_SERVICE_ROLE_KEY=<key> node seed_cms.js` to seed CMS blocks directly
+7. After seeding, edit block content in admin at `/admin/content`
 
 ---
 

@@ -196,6 +196,41 @@ export function laggingRecommendation(result: AssessmentResult, child: Child): s
   );
 }
 
+export const REPORT_GUIDE_TITLE = "UNDERSTANDING KECCT REPORT";
+
+export const REPORT_GUIDE_POINTS: string[] = [
+  "Please check the details on page 1 and ensure the same are correct.",
+  "The child’s age is marked on the report as the dotted line. The competencies derived from the answers to the questionnaire are displayed as the coloured / shaded portions under related competency column.",
+  "Page 2 shows the overall competencies spectrum of the child. The score of all the six competencies is given in the last row under the individual competency. The combined overall score and grade is given on the right side top corner, as per the following legend.",
+  "Wherever a lag is detected in any competency milestone/s, the relevant QR is given in the summary. Scanning the QR will open the video which explains the activities to be done to cover up the lag.",
+  "While working to cover up the lag/s, the parents can join the child in the relevant Kaushalya Genius Kid Program course by scanning the QR code on the last page of this report under the recommendation. The course begins with a 7 days free demo.",
+];
+
+// One "grade|range" pair per line.
+export const REPORT_GUIDE_LEGEND = ["A++|120-140%", "A+|100-120%", "A|100%", "A-|80-100%", "A- -|60-80%"].join("\n");
+
+export interface ReportGuide {
+  title: string;
+  points: string[];
+  legend: { grade: string; range: string }[];
+}
+
+/** Parent-facing "how to read this report" notes shown on page 2 (admin-editable). */
+export function getReportGuide(): ReportGuide {
+  return {
+    title: getCmsText("report_guide_title", REPORT_GUIDE_TITLE),
+    points: REPORT_GUIDE_POINTS.map((d, i) => getCmsText(`report_guide_${i + 1}`, d)),
+    legend: getCmsText("report_guide_legend", REPORT_GUIDE_LEGEND)
+      .split("\n")
+      .map((l) => l.trim())
+      .filter(Boolean)
+      .map((l) => {
+        const [grade, range] = l.split("|");
+        return { grade: (grade ?? "").trim(), range: (range ?? "").trim() };
+      }),
+  };
+}
+
 export const MILESTONE_SOURCE = "Milestones adopted from the Glenn Doman Brain Development Profile.";
 
 export function getMilestoneSource(): string {
