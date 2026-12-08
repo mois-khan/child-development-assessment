@@ -210,18 +210,20 @@ const STATUS_TONE: Record<StatusCode, BadgeTone> = {
   "A++": "success",
   "A+": "success",
   "A": "success",
-  "A-": "warn",
+  "A-": "success",
+  "A--": "warn",
   very_weak: "warn",
   extremely_weak: "danger",
   severely_weak: "danger",
 };
 
-/* The seven-step developmental scale — see docs/grading/grading_logic.md. */
+/* The eight-step developmental scale — see docs/grading/grading_logic.md. */
 const STATUS_VAR: Record<StatusCode, string> = {
   "A++": "--st-advanced",
   "A+": "--st-advanced",
   "A": "--st-typical",
-  "A-": "--st-mild",
+  "A-": "--st-typical",
+  "A--": "--st-mild",
   very_weak: "--st-needs-focus",
   extremely_weak: "--st-delay",
   severely_weak: "--st-significant",

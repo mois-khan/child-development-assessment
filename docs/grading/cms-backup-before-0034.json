@@ -1,0 +1,97 @@
+[
+  {
+    "id": "domain_note_auditory_a",
+    "content": "{name} demonstrates age appropriate progress in the auditory competence. Continued support and consistent routine at this crucial juncture will accelerate the progress further. Please follow the recommendations given in the 'overall result' section of this report.",
+    "description": "Auditory Competence · Grade: A (On Track) — shown when score 80–100%"
+  },
+  {
+    "id": "domain_note_auditory_a_minus",
+    "content": "{name} falls under a mild developmental gap category in the auditory competence. This indicates that there is a need for ongoing support to help {name} thrive in the auditory competence. Our activities library has the appropriate video to guide you to conduct the necessary simple activities with the child right at home. Please scan the QR code here to access the FREE video.",
+    "description": "Auditory Competence · Grade: A- (Mild Gap) — shown when score 50–79%"
+  },
+  {
+    "id": "domain_note_auditory_a_minus_minus",
+    "content": "{name} requires immediate and intensive support in auditory competence. This child will benefit from structured pathology intervention to build auditory competence. With targeted support and consistent practice, meaningful progress is achievable. Please follow the recommendations given in the 'overall result' section of this report.",
+    "description": "Auditory Competence · Grade: A-- (Needs Focus) — shown when score < 50%"
+  },
+  {
+    "id": "domain_note_hand_a",
+    "content": "{name} demonstrates age appropriate progress in the manual competence. Continued support and consistent routine at this crucial juncture will accelerate the progress further. Please follow the recommendations given in the 'overall result' section of this report.",
+    "description": "Manual Competence · Grade: A (On Track) — shown when score 80–100%"
+  },
+  {
+    "id": "domain_note_hand_a_minus",
+    "content": "{name} falls under a mild developmental gap category in the manual competence. This indicates that there is a need for ongoing support to help {name} thrive in the manual competence. Our activities library has the appropriate video to guide you to conduct the necessary simple activities with the child right at home. Please scan the QR code here to access the FREE video.",
+    "description": "Manual Competence · Grade: A- (Mild Gap) — shown when score 50–79%"
+  },
+  {
+    "id": "domain_note_hand_a_minus_minus",
+    "content": "{name} requires immediate and intensive support in manual competence. This child will benefit from structured pathology intervention to build manual competence. With targeted support and consistent practice, meaningful progress is achievable. Please follow the recommendations given in the 'overall result' section of this report.",
+    "description": "Manual Competence · Grade: A-- (Needs Focus) — shown when score < 50%"
+  },
+  {
+    "id": "domain_note_language_a",
+    "content": "{name} demonstrates age appropriate progress in the language competence. Continued support and consistent routine at this crucial juncture will accelerate the progress further. Please follow the recommendations given in the 'overall result' section of this report.",
+    "description": "Language Competence · Grade: A (On Track) — shown when score 80–100%"
+  },
+  {
+    "id": "domain_note_language_a_minus",
+    "content": "{name} falls under a mild developmental gap category in the language competence. This indicates that there is a need for ongoing support to help {name} thrive in the language competence. Our activities library has the appropriate video to guide you to conduct the necessary simple activities with the child right at home. Please scan the QR code here to access the FREE video.",
+    "description": "Language Competence · Grade: A- (Mild Gap) — shown when score 50–79%"
+  },
+  {
+    "id": "domain_note_language_a_minus_minus",
+    "content": "{name} requires immediate and intensive support in language competence. This child will benefit from structured pathology intervention to build language competence. With targeted support and consistent practice, meaningful progress is achievable. Please follow the recommendations given in the 'overall result' section of this report.",
+    "description": "Language Competence · Grade: A-- (Needs Focus) — shown when score < 50%"
+  },
+  {
+    "id": "domain_note_mobility_a",
+    "content": "{name} demonstrates age appropriate progress in the mobility competence. Continued support and consistent routine at this crucial juncture will accelerate the progress further. Please follow the recommendations given in the 'overall result' section of this report.",
+    "description": "Mobility Competence · Grade: A (On Track) — shown when score 80–100%"
+  },
+  {
+    "id": "domain_note_mobility_a_minus",
+    "content": "{name} falls under a mild developmental gap category in the mobility competence. This indicates that there is a need for ongoing support to help {name} thrive in the mobility competence. Our activities library has the appropriate video to guide you to conduct the necessary simple activities with the child right at home. Please scan the QR code here to access the FREE video.",
+    "description": "Mobility Competence · Grade: A- (Mild Gap) — shown when score 50–79%"
+  },
+  {
+    "id": "domain_note_mobility_a_minus_minus",
+    "content": "{name} requires immediate and intensive support in mobility competence. This child will benefit from structured pathology intervention to build mobility competence. With targeted support and consistent practice, meaningful progress is achievable. Please follow the recommendations given in the 'overall result' section of this report.",
+    "description": "Mobility Competence · Grade: A-- (Needs Focus) — shown when score < 50%"
+  },
+  {
+    "id": "domain_note_tactile_a",
+    "content": "{name} demonstrates age appropriate progress in the tactile competence. Continued support and consistent routine at this crucial juncture will accelerate the progress further. Please follow the recommendations given in the 'overall result' section of this report.",
+    "description": "Tactile Competence · Grade: A (On Track) — shown when score 80–100%"
+  },
+  {
+    "id": "domain_note_tactile_a_minus",
+    "content": "{name} falls under a mild developmental gap category in the tactile competence. This indicates that there is a need for ongoing support to help {name} thrive in the tactile competence. Our activities library has the appropriate video to guide you to conduct the necessary simple activities with the child right at home. Please scan the QR code here to access the FREE video.",
+    "description": "Tactile Competence · Grade: A- (Mild Gap) — shown when score 50–79%"
+  },
+  {
+    "id": "domain_note_tactile_a_minus_minus",
+    "content": "{name} requires immediate and intensive support in tactile competence. This child will benefit from structured pathology intervention to build tactile competence. With targeted support and consistent practice, meaningful progress is achievable. Please follow the recommendations given in the 'overall result' section of this report.",
+    "description": "Tactile Competence · Grade: A-- (Needs Focus) — shown when score < 50%"
+  },
+  {
+    "id": "domain_note_vision_a",
+    "content": "{name} demonstrates age appropriate progress in the visual competence. Continued support and consistent routine at this crucial juncture will accelerate the progress further. Please follow the recommendations given in the 'overall result' section of this report.",
+    "description": "Visual Competence · Grade: A (On Track) — shown when score 80–100%"
+  },
+  {
+    "id": "domain_note_vision_a_minus",
+    "content": "{name} falls under a mild developmental gap category in the visual competence. This indicates that there is a need for ongoing support to help {name} thrive in the visual competence. Our activities library has the appropriate video to guide you to conduct the necessary simple activities with the child right at home. Please scan the QR code here to access the FREE video.",
+    "description": "Visual Competence · Grade: A- (Mild Gap) — shown when score 50–79%"
+  },
+  {
+    "id": "domain_note_vision_a_minus_minus",
+    "content": "{name} requires immediate and intensive support in visual competence. This child will benefit from structured pathology intervention to build visual competence. With targeted support and consistent practice, meaningful progress is achievable. Please follow the recommendations given in the 'overall result' section of this report.",
+    "description": "Visual Competence · Grade: A-- (Needs Focus) — shown when score < 50%"
+  },
+  {
+    "id": "report_guide_3",
+    "content": "Page 2 shows the overall competencies spectrum of the child. The score of all the six competencies is given in the last row under the individual competency. The combined overall score and grade is given on the right side top corner, as per the following legend.",
+    "description": "Parent guide point 3 (page 2); the legend below it comes from report_guide_legend."
+  }
+]

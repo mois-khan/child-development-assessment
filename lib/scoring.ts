@@ -115,6 +115,11 @@ export const STATUSES: Record<StatusCode, Status> = {
   "A-": {
     code: "A-",
     label: "Slightly Below Average",
+    meaning: "A few expected milestones are still to be covered.",
+  },
+  "A--": {
+    code: "A- -",
+    label: "Mild Developmental Gap",
     meaning: "Missed some expected milestones. Monitor closely.",
   },
   very_weak: {
@@ -139,21 +144,26 @@ export const STATUS_SEVERITY: Record<StatusCode, number> = {
   "A+": 1,
   "A": 2,
   "A-": 3,
-  very_weak: 4,
-  extremely_weak: 5,
-  severely_weak: 6,
+  "A--": 4,
+  very_weak: 5,
+  extremely_weak: 6,
+  severely_weak: 7,
 };
 
 
 /**
- * Standard grade status determined by developmental quotient / percentage:
- * Boundaries belong to the weaker tier. See docs/grading/grading_logic.md.
+ * The grade scale printed in the report's parent guide. A is exactly 100%;
+ * elsewhere boundaries belong to the weaker tier. It grades the rounded figure
+ * the parent sees, so "100%" can never be printed beside A-.
+ * See docs/grading/grading_logic.md.
  */
-export function statusFromPercent(percent: number): StatusCode {
+export function statusFromPercent(exactPercent: number): StatusCode {
+  const percent = Math.round(exactPercent);
   if (percent > 120) return "A++";
   if (percent > 100) return "A+";
-  if (percent > 80) return "A";
-  if (percent > 60) return "A-";
+  if (percent === 100) return "A";
+  if (percent > 80) return "A-";
+  if (percent > 60) return "A--";
   if (percent > 40) return "very_weak";
   if (percent > 20) return "extremely_weak";
   return "severely_weak";
@@ -411,44 +421,82 @@ export function measureAgainstAgeLine(
   };
 }
 
+/** Below this age the space under the line is scored purely as a share of 100%. */
+export const SHARE_RULE_UNTIL_MONTHS = 1;
+/** From this age every missed box under the line simply costs 20 points. */
+export const DEDUCTION_RULE_FROM_MONTHS = 2.5;
+
 /**
- * Turns the two halves of the age-line measurement into one percentage.
+ * Turns the age-line measurement into one percentage.
  *
- * Agreed in the 4 Dec 2026 meeting: the whole space below the red line is
- * 100%. Reaching the line scores 100%, and every unfilled part of that space
- * lowers the score in proportion — zero milestones is 0%, whatever the age.
+ * Two rules for the space below the red line:
+ *   - share rule (4 Dec 2026), for the youngest: that space is 100%, scored in
+ *     proportion to how much of it is filled;
+ *   - deduction rule (6 Dec 2026), from 2.5 months: start at 100 and take 20
+ *     points off for each box, or part of a box, left unfilled.
+ * Between 1 and 2.5 months the two are blended by age, so a child's score does
+ * not jump on the day they turn 2.5 months. A competence with nothing achieved
+ * is 0%. Each box filled above the line adds 20 points at every age.
  */
-export function combineLinePercent(
-  belowLineShare: number,
-  boxesAboveLine: number,
-): number {
-  // Above the line keeps the 18 Nov agreement: each box filled beyond the
-  // child's age adds 20 points (a 7-day-old completing Phases I and II ≈ 135%).
-  return belowLineShare * 100 + boxesAboveLine * POINTS_PER_STAGE;
+export function combineLinePercent(line: AgeLineMeasure, ageMonths: number): number {
+  const { expectedBoxes, belowLineShare, boxesAboveLine } = line;
+  if (expectedBoxes > 0 && belowLineShare === 0 && boxesAboveLine === 0) return 0;
+
+  const shareRule = belowLineShare * 100;
+  const deductionRule = 100 - expectedBoxes * (1 - belowLineShare) * POINTS_PER_STAGE;
+  const weight = Math.min(
+    1,
+    Math.max(
+      0,
+      (ageMonths - SHARE_RULE_UNTIL_MONTHS) /
+        (DEDUCTION_RULE_FROM_MONTHS - SHARE_RULE_UNTIL_MONTHS),
+    ),
+  );
+  const below = shareRule * (1 - weight) + deductionRule * weight;
+
+  return Math.max(0, below + boxesAboveLine * POINTS_PER_STAGE);
+}
+
+/** The most milestone videos one competence shows (6 Dec 2026). */
+export const MAX_VIDEOS_PER_COMPETENCE = 2;
+
+/** Very weak and below: the family is told to seek a medical consultation. */
+export function needsMedicalConsultation(score: DomainScore): boolean {
+  return STATUS_SEVERITY[score.status] >= STATUS_SEVERITY.very_weak;
+}
+
+export interface MilestoneBox {
+  stageId: string;
+  /** Chart number, as printed in the box's corner. */
+  number: number;
 }
 
 /**
- * The chart milestones (box numbers, as printed in each box's corner) that sit
- * below the child's red age line but are not yet filled, across all six
- * competences, in ascending order. These are what the recommendation tells the
- * family to work on first.
+ * The milestones one competence gets a video (QR code) for: boxes below the red
+ * age line that are partly or fully unfilled, lowest first. Two at most, or only
+ * the lowest one when the competence needs a medical consultation.
+ */
+export function videoMilestones(score: DomainScore, ageMonths: number): MilestoneBox[] {
+  const { stage: lineStage, progress: lineProgress } = stageProgressForAge(ageMonths);
+  const lagging = BRAIN_STAGES.filter((stage) => {
+    const expected =
+      stage.order < lineStage.order ? 1 : stage.order === lineStage.order ? lineProgress : 0;
+    return (score.stageProgress[stage.id] ?? 0) < expected;
+  });
+  return lagging
+    .slice(0, needsMedicalConsultation(score) ? 1 : MAX_VIDEOS_PER_COMPETENCE)
+    .map((stage) => ({ stageId: stage.id, number: cellFor(stage.id, score.domain).number }));
+}
+
+/**
+ * The milestone numbers the overall recommendation names, across all six
+ * competences. They are exactly the ones that have a video in the report.
  */
 export function laggingMilestones(result: AssessmentResult): number[] {
-  const { stage: lineStage, progress: lineProgress } = stageProgressForAge(
-    result.assessedExactMonths,
-  );
-  const numbers: number[] = [];
-  for (const score of result.domainScores) {
-    for (const stage of BRAIN_STAGES) {
-      const expected =
-        stage.order < lineStage.order ? 1 : stage.order === lineStage.order ? lineProgress : 0;
-      if (expected === 0) continue;
-      if ((score.stageProgress[stage.id] ?? 0) < expected) {
-        numbers.push(cellFor(stage.id, score.domain).number);
-      }
-    }
-  }
-  return numbers.sort((a, b) => a - b);
+  return result.domainScores
+    .flatMap((score) => videoMilestones(score, result.assessedExactMonths))
+    .map((box) => box.number)
+    .sort((a, b) => a - b);
 }
 
 /* ────────────────────────────────────────────────────────────────────────────
@@ -539,10 +587,7 @@ export function scoreAssessment(input: ScoreInput): AssessmentResult {
     const line = measureAgainstAgeLine(stageProgress, start.order, expectedPosition.progress);
     // Keep partial-box precision for the grade and the six-competence average.
     // Rendering is responsible for rounding the percentage shown to families.
-    const finalPercent = Math.max(
-      0,
-      combineLinePercent(line.belowLineShare, line.boxesAboveLine),
-    );
+    const finalPercent = combineLinePercent(line, months);
     const status: StatusCode = statusFromPercent(finalPercent);
 
     const nMonths = neurologicalAge(
@@ -626,7 +671,7 @@ function pickHighlights(scores: DomainScore[]): {
     .reverse()
     .filter(
       (d) =>
-        STATUS_SEVERITY[d.status] >= STATUS_SEVERITY["A-"] || metric(d) <= mean - SPREAD,
+        STATUS_SEVERITY[d.status] >= STATUS_SEVERITY["A--"] || metric(d) <= mean - SPREAD,
     )
     .slice(0, 2)
     .map((d) => d.domain);

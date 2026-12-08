@@ -43,6 +43,9 @@ const GRADE_TEMPLATES = {
     `{name} demonstrates age appropriate progress in the ${domainName} competence. Continued support and consistent routine at this crucial juncture will accelerate the progress further. Please follow the recommendations given in the 'overall result' section of this report.`,
 
   a_minus: (domainName) =>
+    `{name} is slightly below age appropriate progress in the ${domainName} competence, with a few milestones still to cover. Consistent practice at home will help close the gap. Please scan the QR code here to access the FREE video.`,
+
+  a_minus_minus: (domainName) =>
     `{name} falls under a mild developmental gap category in the ${domainName} competence. This indicates that there is a need for ongoing support to help {name} thrive in the ${domainName} competence. Our activities library has the appropriate video to guide you to conduct the necessary simple activities with the child right at home. Please scan the QR code here to access the FREE video.`,
 
   very_weak: (domainName) =>
@@ -58,8 +61,9 @@ const GRADE_TEMPLATES = {
 const GRADE_DESCRIPTIONS = {
   a_plus_plus: 'Grade: A++ (Highly Advanced) — shown when score > 120%',
   a_plus:      'Grade: A+ (Advanced) — shown when score 101–120%',
-  a:           'Grade: A (On Track) — shown when score >80–100%',
-  a_minus:     'Grade: A- (Mild Gap) — shown when score >60–80%',
+  a:           'Grade: A (On Track) — shown when score is exactly 100%',
+  a_minus:     'Grade: A- (Slightly Below) — shown when score >80% and below 100%',
+  a_minus_minus: 'Grade: A- - (Mild Gap) — shown when score >60–80%',
   very_weak:   'Very weak — shown when score >40–60%',
   extremely_weak: 'Extremely weak — shown when score >20–40%',
   severely_weak: 'Severely weak — shown when score 0–20%',
@@ -98,7 +102,28 @@ async function run() {
     content: 'Milestones adopted from the Glenn Doman Brain Development Profile.',
   });
 
-  console.log(`Seeding ${blocks.length} CMS blocks...`);
+  const guideDefaults = [
+    ['report_guide_title', 'UNDERSTANDING KECCT REPORT', 'Heading of the parent guide on report page 2.'],
+    ['report_guide_1', 'Please check the details on page 1 and ensure the same are correct.', 'Parent guide point 1 (page 2).'],
+    ['report_guide_2', 'The child’s age is marked on the report as the dotted line. The competencies derived from the answers to the questionnaire are displayed as the coloured / shaded portions under related competency column.', 'Parent guide point 2 (page 2).'],
+    ['report_guide_3', 'Page 2 shows the overall competencies spectrum of the child. The score of all the six competencies is given in the last row under the individual competency. The combined overall score and grade is given on the right side top corner, as per the following legend.', 'Parent guide point 3 (page 2); the legend below it comes from report_guide_legend.'],
+    ['report_guide_legend', 'A++|120-140%\nA+|100-120%\nA|100%\nA-|80-100%\nA- -|60-80%', 'Grade legend printed under parent guide point 3. One "grade|range" pair per line.'],
+    ['report_guide_4', 'Wherever a lag is detected in any competency milestone/s, the relevant QR is given in the summary. Scanning the QR will open the video which explains the activities to be done to cover up the lag.', 'Parent guide point 4 (page 2).'],
+    ['report_guide_5', 'While working to cover up the lag/s, the parents can join the child in the relevant Kaushalya Genius Kid Program course by scanning the QR code on the last page of this report under the recommendation. The course begins with a 7 days free demo.', 'Parent guide point 5 (page 2).'],
+  ];
+  for (const [id, content, description] of guideDefaults) blocks.push({ id, description, content });
+  blocks.push({
+    id: 'report_medical_consultation',
+    description: "Shown under a competence graded Very weak or lower. Variables: {name}, {domain}.",
+    content: "We recommend an immediate medical consultation for {name}'s {domain} competence.",
+  });
+  blocks.push({
+    id: 'report_milestone_order',
+    description: "Shown when a competence has two milestone videos. Variables: {lower}, {higher}.",
+    content: "First cover the lag of milestone {lower}, then move on to cover the lag of milestone {higher}.",
+  });
+
+  console.log(Seeding ${blocks.length} CMS blocks...`);
 
   for (const block of blocks) {
     const { error } = await supabase
