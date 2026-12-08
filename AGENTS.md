@@ -56,9 +56,9 @@ components/ReportDocument.tsx      → renders the 8-page A4 PDF
 ### 2.3 The Scoring Model (DO NOT CHANGE without client approval)
 
 - **Expected position** = determined by `stageForAge(assessedExact)` — the child's exact corrected age picks both the expected phase and their position inside its box.
-- **Age baseline** = the whole space below the red age line is 100%. Filling it up to the line = 100%; unfilled space lowers the score in proportion (zero milestones = 0%, at any age). Agreed 4 Dec 2026.
-- **Box credit** = each full box beyond the age point contributes +20%; a partial box contributes its proportion of scored YES answers.
-- **Formula** = `(filledBelowLine / expectedBoxes) × 100 + boxesAboveLine × 20` — `measureAgainstAgeLine()` + `combineLinePercent()` in `lib/scoring.ts`.
+- **Age line** = filling the chart exactly up to the red age line = 100%. Each box above it adds 20 (partial boxes in proportion).
+- **Below the line** = up to 1 month, the share of that space which is filled (4 Dec 2026); from 2.5 months, 100 − 20 per missed box (6 Dec 2026); blended by age in between. Nothing achieved = 0%; never negative. The blend awaits client confirmation.
+- **Formula** = `measureAgainstAgeLine()` + `combineLinePercent()` in `lib/scoring.ts`.
 - **Grade thresholds** (the parent guide's scale, 8 Dec 2026): graded on the rounded percentage; boundaries belong to the weaker tier — A++ > 120%, A+ > 100–120%, A = 100%, A- > 80% and < 100%, A- - > 60–80%, Very weak > 40–60%, Extremely weak > 20–40%, Severely weak 0–20%.
 - **Overall grade** = the arithmetic average of the six competence percentages.
 - **Precision** = retain partial-box decimals for the overall average; round only when grading or displaying a percentage. See `docs/grading/grading_logic.md` for the full approved contract.
@@ -146,6 +146,8 @@ milestone_videos (id, stage_id, domain, title, description, redirect_url, thumbn
 | B16 | Zero-milestone competences still scored 72% (A-) because each missing box below the age line only cost 20 points | `lib/scoring.ts`, `docs/grading/grading_logic.md` | ✅ Fixed — space below the red line normalised to 100%; above-line boxes still +20 |
 
 | B17 | 4 Dec review: recommendation did not name lagging milestones; disclaimer credited CDC/WHO instead of Glenn Doman; summary + QR fell below the chart when printed from narrow screens | `lib/scoring.ts::laggingMilestones()`, `lib/narrative.ts`, `components/ReportDocument.tsx`, `supabase/migrations/0032_report_recommendation_and_source_cms.sql`, `docs/printing-reports.md` | ✅ Fixed — CMS keys `report_lagging_recommendation` + `report_milestone_source`, box numbers on the chart, `print:flex-row` |
+| B18 | 6 Dec review: share rule scored older children too harshly (each missed box weighed more than 20 points) | `lib/scoring.ts::combineLinePercent()`, `docs/grading/grading_logic.md` | ✅ Fixed — 20 points per missed box from 2.5 months, blended from 1 month; nothing achieved stays 0% |
+| B19 | 6 Dec review: video cards pointed at achieved milestones; no consultation line for Very weak; recommendation listed milestones without a QR | `lib/scoring.ts::videoMilestones()`, `components/report/MilestoneVideoRow.tsx`, `lib/narrative.ts`, migration 0035 | ✅ Fixed — lowest unfilled boxes get the cards, with consultation and order lines |
 
 ### ⚠️ Action Required After These Fixes
 1. **Apply migration 0023**: `npx supabase db push` — fixes the RLS policy
@@ -154,8 +156,9 @@ milestone_videos (id, stage_id, domain, title, description, redirect_url, thumbn
 4. **Apply migration 0032**: `npx supabase db push` — seeds `report_lagging_recommendation` and `report_milestone_source` (the report falls back to the same default text until then)
 5. **Apply migration 0033**: seeds the page-2 parent guide (`report_guide_title`, `report_guide_1`..`5`, `report_guide_legend`); the report falls back to the same default text until then
 6. **Apply migration 0034**: adds the `domain_note_{domain}_a_minus_minus` blocks and updates the guide's page number
-7. **OR run**: `SUPABASE_SERVICE_ROLE_KEY=<key> node seed_cms.js` to seed CMS blocks directly
-8. After seeding, edit block content in admin at `/admin/content`
+7. **Apply migration 0035**: seeds the two video-section notes (the report falls back to the same default text until then)
+8. **OR run**: `SUPABASE_SERVICE_ROLE_KEY=<key> node seed_cms.js` to seed CMS blocks directly
+9. After seeding, edit block content in admin at `/admin/content`
 
 ---
 
@@ -185,12 +188,13 @@ milestone_videos (id, stage_id, domain, title, description, redirect_url, thumbn
 - The **red dashed age line** must use `stageForAge(age.assessedMonths)` to find which row to draw on.
 - The **spectrum chart shading** must be proportional to `score.percent` for the partial (current) phase — NOT hardcoded to 50%.
 - The **mini-chart** on pages 4-6 must show Phase, Brain Stage name, and Time Frame columns.
-- `MilestoneVideoRow` appears in a per-competence section only when that competence is below its exact-age expectation.
+- `MilestoneVideoRow` shows the boxes chosen by `videoMilestones()`: unfilled below the age line, lowest first, two at most (only the lowest for Very weak or worse). The overall recommendation names the same numbers.
 - `CourseRow` appears only on page 7 (final recommendation).
 
 ### 5.4 CMS Rules
 - All domain notes are keyed as: `domain_note_{domainCode}_{grade}` where grade is `a_plus_plus`, `a_plus`, `a`, `a_minus`, `a_minus_minus`, `very_weak`, `extremely_weak`, or `severely_weak`.
 - The disclaimer is keyed as: `report_disclaimer`; its milestone-source line as `report_milestone_source`.
+- The per-competence video notes are keyed `report_medical_consultation` (`{name}`, `{domain}`) and `report_milestone_order` (`{lower}`, `{higher}`).
 - The lagging-milestones recommendation is keyed as `report_lagging_recommendation` (variables `{name}`, `{milestones}`, `{plural}`).
 - The overall headline is generated by `lib/narrative.ts::headline()` — NOT from CMS (it's too dynamic).
 - **Before adding a new CMS key**, add the seed row to `scripts/seed_cms.js` AND to a new migration.

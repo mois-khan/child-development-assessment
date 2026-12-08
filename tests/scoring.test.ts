@@ -13,18 +13,26 @@ import {
   stageStartMonths,
 } from "@/lib/stage";
 import { __setItemBankForTests } from "@/lib/item-bank";
-import { domainNote, laggingRecommendation } from "@/lib/narrative";
+import {
+  domainNote,
+  laggingRecommendation,
+  medicalConsultationNote,
+  milestoneOrderNote,
+} from "@/lib/narrative";
 import {
   MIN_AGE_FOR_DQ,
   PASS_THRESHOLD,
   achievedStageFor,
+  combineLinePercent,
   laggingMilestones,
+  measureAgainstAgeLine,
   neurologicalAge,
   nextStageFor,
   readCell,
   scoreAssessment,
   startStageFor,
   statusFromPercent,
+  videoMilestones,
 } from "@/lib/scoring";
 import type { Child, DomainCode, ResponseValue } from "@/lib/types";
 
@@ -372,9 +380,10 @@ describe("what the chart says about the result", () => {
     const auditory = result.domainScores.find((score) => score.domain === "auditory")!;
 
     // 33 months is 2/3 into Phase VI-B: 6.67 boxes expected below the line.
-    // Filled: Phases I–IV plus 1/3 of Phase V = 4.33 → 4.33 / 6.67 = 65%.
-    assert.ok(Math.abs(auditory.percent - 0.65) < 1e-9, `got ${auditory.percent}`);
-    assert.equal(auditory.status, "A--");
+    // Filled: Phases I–IV plus 1/3 of Phase V = 4.33 → 4.33 / 6.67, so 2.33 boxes
+    // are missing: 100 − 2.33 × 20 = 53.33%.
+    assert.ok(Math.abs(auditory.percent - 1.6 / 3) < 1e-9, `got ${auditory.percent}`);
+    assert.equal(auditory.status, "very_weak");
     assert.ok(domainNote(auditory, child).length > 0);
   });
 
@@ -468,8 +477,9 @@ describe("what the chart says about the result", () => {
     }
   });
 
-  test("a partly filled space below the line scores its proportion of 100%", () => {
-    // 45 days: 1 + 1/3 boxes expected. Phase I filled, Phase II not → 1 / 1.33 = 75%.
+  test("between 1 and 2.5 months the two below-line rules are blended by age", () => {
+    // 45 days: 1 + 1/3 boxes expected, Phase I filled. Share rule 75, deduction
+    // rule 93.33, and 1.5 months is one third of the way from one to the other.
     const child: Child = { name: "QA45", dob: "2026-07-18", gender: "other" };
     const result = scoreAssessment({
       child,
@@ -478,9 +488,37 @@ describe("what the chart says about the result", () => {
       stagesByDomain: everyDomain(["s1", "s2"]),
     });
     for (const d of result.domainScores) {
-      assert.ok(Math.abs(d.percent - 0.75) < 1e-9, `got ${d.percent}`);
-      assert.equal(d.status, "A--");
+      assert.ok(Math.abs(d.percent - (75 * 2 + 280 / 3) / 300) < 1e-9, `got ${d.percent}`);
+      assert.equal(d.status, "A-");
     }
+  });
+});
+
+describe("the two below-line rules", () => {
+  /** Score at an age for a child who has filled the first `boxes` boxes. */
+  const at = (months: number, boxes: number) => {
+    const progress = Object.fromEntries(
+      BRAIN_STAGES.map((s) => [s.id, Math.min(1, Math.max(0, boxes - (s.order - 1)))]),
+    );
+    const { stage, progress: into } = stageProgressForAge(months);
+    return combineLinePercent(measureAgainstAgeLine(progress, stage.order, into), months);
+  };
+
+  test("from 2.5 months each missed box costs 20 points", () => {
+    assert.ok(Math.abs(at(2.5, 1) - 80) < 1e-9);
+    assert.ok(Math.abs(at(12, 3) - 80) < 1e-9);
+    assert.ok(Math.abs(at(12, 5) - 120) < 1e-9);
+  });
+
+  test("the score does not jump at 1 or 2.5 months", () => {
+    for (const age of [1, 2.5]) {
+      assert.ok(Math.abs(at(age - 1e-6, 1) - at(age, 1)) < 0.01, `jump at ${age} months`);
+    }
+  });
+
+  test("nothing achieved is 0%, and the score never goes negative", () => {
+    assert.equal(at(11.3, 0), 0);
+    assert.equal(at(36, 1), 0); // 6 boxes missing
   });
 });
 
@@ -589,7 +627,7 @@ describe("age", () => {
 describe("lagging milestones in the recommendation", () => {
   const child: Child = { name: "QA45", dob: "2026-07-18", gender: "other" };
 
-  test("lists every unfilled box below the age line, by chart number", () => {
+  test("lists the unfilled boxes below the age line, by chart number", () => {
     // 45 days: Phase I and a third of Phase II lie below the line.
     const result = scoreAssessment({
       child,
@@ -611,5 +649,47 @@ describe("lagging milestones in the recommendation", () => {
     });
     assert.deepEqual(laggingMilestones(result), []);
     assert.equal(laggingRecommendation(result, child), "");
+  });
+});
+
+describe("milestone videos", () => {
+  // 11 months: Phases I–III and part of IV lie below the line.
+  const child = childAged(11);
+  const visionFor = (passed: Record<string, ResponseValue>) => {
+    const result = scoreAssessment({
+      child,
+      assessedOn: ON,
+      responses: fill(passed, 11),
+      stagesByDomain: everyDomain(Object.keys(passed)),
+    });
+    return { result, score: result.domainScores.find((d) => d.domain === "vision")! };
+  };
+  const box = (stage: string) => cellFor(stage, "vision").number;
+
+  test("takes the two lowest unfilled boxes and names them in order", () => {
+    const { result, score } = visionFor({ s1: 1, s2: 1, s3: 0 });
+    const age = result.assessedExactMonths;
+    assert.deepEqual(videoMilestones(score, age).map((m) => m.number), [box("s3"), box("s4")]);
+    assert.match(milestoneOrderNote(score, age), new RegExp(`milestone ${box("s3")}, .*milestone ${box("s4")}\\.`));
+    assert.equal(medicalConsultationNote(score, child), "");
+  });
+
+  test("very weak or lower: consultation line and only the lowest box", () => {
+    const { result, score } = visionFor({ s1: 1, s2: 0 });
+    const age = result.assessedExactMonths;
+    assert.deepEqual(videoMilestones(score, age).map((m) => m.number), [box("s2")]);
+    assert.match(medicalConsultationNote(score, child), /medical consultation .* visual competence./);
+    assert.doesNotMatch(domainNote(score, child), /competence competence/);
+    assert.equal(milestoneOrderNote(score, age), "");
+  });
+
+  test("the recommendation names exactly the milestones that have videos", () => {
+    const { result } = visionFor({ s1: 1, s2: 1, s3: 0 });
+    const shown = result.domainScores
+      .flatMap((d) => videoMilestones(d, result.assessedExactMonths))
+      .map((m) => m.number)
+      .sort((a, b) => a - b);
+    assert.deepEqual(laggingMilestones(result), shown);
+    assert.equal(shown.length, 12);
   });
 });

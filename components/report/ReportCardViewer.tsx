@@ -2,8 +2,8 @@
 
 import { DOMAIN_BY_CODE } from "@/content/domains";
 import { STAGE_BY_ID } from "@/content/stages";
-import { overallSummary } from "@/lib/narrative";
-import { STATUSES } from "@/lib/scoring";
+import { medicalConsultationNote, milestoneOrderNote, overallSummary } from "@/lib/narrative";
+import { STATUSES, videoMilestones } from "@/lib/scoring";
 import type { AssessmentResult, BrainStage, Child, DomainScore } from "@/lib/types";
 import { MilestoneVideoRow } from "@/components/report/MilestoneVideoRow";
 import { formatExactAge } from "@/lib/age";
@@ -31,7 +31,7 @@ function ShareIcon() {
 }
 
 function DownloadIcon() {
-  return <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2v-4" /><polyline points="7 10 12 15 17 10" /><line x1="12" y1="15" x2="12" y2="3" /></svg>;
+  return <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><polyline points="7 10 12 15 17 10" /><line x1="12" y1="15" x2="12" y2="3" /></svg>;
 }
 
 export function ReportCardViewer({
@@ -54,7 +54,7 @@ export function ReportCardViewer({
   copied?: boolean;
 }) {
   const scores = [...result.domainScores].sort((a, b) => DOMAIN_BY_CODE[a.domain].order - DOMAIN_BY_CODE[b.domain].order);
-  const supportScores = scores.filter((score) => score.percent < 1);
+  const supportScores = scores.filter((score) => videoMilestones(score, ageExactMonths).length > 0);
   const overall = result.overallDq ?? 0;
   const overallStatus = STATUSES[result.overallStatus];
 
@@ -84,7 +84,7 @@ export function ReportCardViewer({
 
           <div className="mt-4"><button type="button" onClick={onViewSheet} className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-[#4D1435] px-4 py-3 text-sm font-extrabold text-white shadow-sm transition hover:bg-[#3a0f28] sm:w-fit"><SheetIcon /> View detailed report</button></div>
 
-          {supportScores.length > 0 && <section className="mt-6 rounded-2xl border border-rose-200 bg-rose-50/60 p-4 sm:p-5"><div className="flex items-start gap-3"><span className="grid size-8 shrink-0 place-items-center rounded-xl bg-rose-600 text-sm font-black text-white">!</span><div><h2 className="text-sm font-black text-rose-950">Suggested support</h2><p className="mt-0.5 text-xs font-medium leading-relaxed text-rose-900/75">Activities are available only for competencies that are still below the age expectation.</p></div></div><div className="mt-3 divide-y divide-rose-200/80">{supportScores.map((score) => <div key={score.domain} className="py-2 first:pt-0 last:pb-0"><MilestoneVideoRow stageId={score.achievedStage} domain={score.domain} domainName={DOMAIN_BY_CODE[score.domain].name} /></div>)}</div></section>}
+          {supportScores.length > 0 && <section className="mt-6 rounded-2xl border border-rose-200 bg-rose-50/60 p-4 sm:p-5"><div className="flex items-start gap-3"><span className="grid size-8 shrink-0 place-items-center rounded-xl bg-rose-600 text-sm font-black text-white">!</span><div><h2 className="text-sm font-black text-rose-950">Suggested support</h2><p className="mt-0.5 text-xs font-medium leading-relaxed text-rose-900/75">Activities are available only for competencies that are still below the age expectation.</p></div></div><div className="mt-3 divide-y divide-rose-200/80">{supportScores.map((score) => <div key={score.domain} className="py-2 first:pt-0 last:pb-0"><p className="text-xs font-black text-rose-950">{DOMAIN_BY_CODE[score.domain].name}</p>{medicalConsultationNote(score, child) && <p className="mt-1 text-xs font-bold text-red-700">{medicalConsultationNote(score, child)}</p>}{milestoneOrderNote(score, ageExactMonths) && <p className="mt-1 text-xs font-medium text-rose-900">{milestoneOrderNote(score, ageExactMonths)}</p>}<MilestoneVideoRow milestones={videoMilestones(score, ageExactMonths)} domain={score.domain} /></div>)}</div></section>}
 
           <div className="mt-6 grid gap-2 sm:grid-cols-2"><button type="button" onClick={onDownload} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm font-extrabold text-slate-800 transition hover:bg-slate-50"><DownloadIcon /> Save as PDF</button><button type="button" onClick={onShare} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm font-extrabold text-slate-800 transition hover:bg-slate-50"><ShareIcon /> {copied ? "Link copied" : "Share report"}</button></div>
           <p className="mt-2 text-center text-[11px] font-medium text-slate-500">Use “Save as PDF” in your browser&rsquo;s print screen to keep a copy.</p>

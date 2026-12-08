@@ -4,72 +4,73 @@ This document is the source of truth for competency percentages, grades, and
 developmental summaries in the KGKP report. It records the stakeholder
 agreement from the Competency Rating System Clarification meeting (27 Nov
 2026), as amended in the GeniusKids Onboarding and Assessment meeting
-(4 Dec 2026).
+(4 Dec 2026) and the scoring meeting of 6 Dec 2026.
 
 ## Core rule
 
 Each competence is measured relative to the child's exact corrected-age
 position on the report chart's dotted age line.
 
-- The dotted age line is the expected performance for the child's age.
-- **The whole space below the age line is 100%.** Filling it up to the line
-  scores 100%; every unfilled part of it lowers the score in proportion. Zero
-  milestones below the line is 0%, whatever the child's age.
-- Progress **above** the age line adds **20 points per box** (a partial box
-  adds its proportional share of 20).
-- The value of a box below the line therefore depends on age: a 45-day-old has
-  1⅓ boxes below the line (each full box ≈ 75%), a 33-month-old has 6⅔ (each
-  ≈ 15%).
+- The dotted age line is the expected performance for the child's age. Filling
+  the chart exactly up to it scores 100%.
+- Progress **above** the line adds **20 points per box** (a partial box adds its
+  proportional share of 20), at every age.
 - The exact corrected age determines the dotted-line position. Use
   `summariseAge()` and `stageProgressForAge()`; do not calculate age or line
   position in a UI component.
 
-The calculation is:
+What is missing **below** the line is scored by age:
+
+| Age | Rule |
+| --- | --- |
+| 1 month and under | **Share rule:** the space below the line is 100%, scored in proportion to how much is filled |
+| 2.5 months and over | **Deduction rule:** 100, minus 20 for each box (or part of a box) not filled |
+| Between 1 and 2.5 months | The two results are blended in proportion to age |
 
 ```text
 expectedBoxes   = sum(expectedBoxProgress)
 filledBelowLine = sum(min(actualBoxProgress, expectedBoxProgress))
 boxesAboveLine  = sum(max(0, actualBoxProgress - expectedBoxProgress))
 
-competencyPercent = (filledBelowLine / expectedBoxes) * 100
-                  + boxesAboveLine * 20
+shareRule       = (filledBelowLine / expectedBoxes) * 100
+deductionRule   = 100 - (expectedBoxes - filledBelowLine) * 20
+weight          = clamp((ageMonths - 1) / 1.5, 0, 1)
+belowLine       = shareRule * (1 - weight) + deductionRule * weight
+
+competencyPercent = max(0, belowLine + boxesAboveLine * 20)
 ```
 
-A newborn (`expectedBoxes = 0`) has nothing to miss below the line, so the
-below-line part is 100%. Implementation: `measureAgainstAgeLine()` and
-`combineLinePercent()` in `lib/scoring.ts`.
+- **A competence with nothing achieved is 0%**, whatever the age.
+- A newborn (`expectedBoxes = 0`) has nothing to miss below the line, so the
+  below-line part is 100%.
+- Retain fractional precision for calculation and averaging. Round only for
+  display and grading, never before averaging.
 
-`actualBoxProgress` and `expectedBoxProgress` are values from 0 to 1. The
-result must be clamped to a minimum of 0, but must retain fractional precision
-for calculation and averaging. Round only for display and grading, never before averaging.
+Implementation: `measureAgainstAgeLine()` and `combineLinePercent()` in
+`lib/scoring.ts`.
 
-## Partial-box example
+The 6 Dec meeting agreed the deduction rule from 2.5 months and that nothing
+achieved is 0%. The blend was added on 8 Dec 2026 to remove the jump at 2.5
+months and **still needs the client's confirmation**.
 
-A 45-day-old (one third into Phase II, so 1⅓ boxes below the line):
+## Examples
 
 ```text
-zero milestones:          0 / 1.333 * 100 = 0%     → Severely weak
-Phase I only:             1 / 1.333 * 100 = 75%    → A- -
-up to the line:       1.333 / 1.333 * 100 = 100%   → A
+45 days, 1.333 boxes below the line, Phase I only:
+  share 75, deduction 93.3, weight 1/3          = 81.1%  → A-
+
+11.3 months, 3.86 boxes below the line, 2 filled:
+  100 - 1.86 * 20                               = 62.8%  → A- -
+
+33 months, 6.667 boxes below the line, 4.333 filled:
+  100 - 2.333 * 20                              = 53.3%  → Very weak
+
+7 days, Phases I and II complete:
+  100 + (0.767 + 1) * 20                        = 135.3% → A++
 ```
 
-Under the previous 20-points-per-box rule the zero-milestone case scored 72%
-(then graded A-), which is the error this amendment fixes.
-
-A 33-month-old (two thirds into Phase VI-B, so 6⅔ boxes below the line) who
-has Phases I–IV and one third of Phase V:
-
-```text
-4.333 / 6.667 * 100 = 65%  → A- -
-```
-
-A 7-day-old who completes Phases I and II:
-
-```text
-below: 0.233 / 0.233 * 100 = 100
-above: (0.767 + 1) * 20     = 35.33
-score                       = 135.33%  → A++
-```
+Known limit: from 2.5 months, five or more missed boxes give 0%, so older
+children with large gaps are not distinguished from one another.
 
 ## Approved grade cutovers
 
@@ -98,10 +99,8 @@ Internal status codes are `A++`, `A+`, `A`, `A-`, `A--`, `very_weak`,
 
 ## Geometry is authoritative
 
-Use the calculated geometric share and exact percentage, not approximate
-spoken box counts or labels from older reports. Below the line, a box gap is
-not a fixed number of points: its weight depends on how many boxes lie below
-the child's age line.
+Use the calculated box shares and exact percentage, not approximate spoken box
+counts or labels from older reports.
 
 ## Overall result
 
@@ -135,9 +134,20 @@ system, scoring engine, narrative resolver, seed script, and migration. Do not
 silently reuse an A-- narrative for very weak, extremely weak, or severely weak
 results.
 
+## Milestone videos and recommendations
+
+- A competence gets a video (QR code) for each box below the age line that is
+  partly or fully unfilled, **lowest first, two at most**.
+- With two videos, the report says to cover the lower milestone first.
+- **Very weak or lower:** the report recommends an immediate medical
+  consultation and shows **only the lowest** unfilled milestone.
+- The overall recommendation names exactly the milestones that have a video.
+
+Implementation: `videoMilestones()` in `lib/scoring.ts`.
+
 ## Change control
 
-Do not change these cutovers, the below-line proportional rule, the 20-point
+Do not change these cutovers, the below-line rules, the 20-point
 value of a box above the line, or age-line scoring
 without explicit stakeholder approval. Update this document and the regression
 tests in the same change as any approved modification.

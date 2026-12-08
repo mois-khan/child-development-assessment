@@ -3,7 +3,7 @@ import { STAGE_BY_ID } from "@/content/stages";
 import type { AssessmentResult, Child, DomainScore } from "./types";
 import { formatAge, formatExactAge } from "./age";
 import { getCmsText } from "./cms";
-import { laggingMilestones } from "./scoring";
+import { laggingMilestones, needsMedicalConsultation, videoMilestones } from "./scoring";
 
 export function headline(result: AssessmentResult, child: Child): string {
   const name = child.name;
@@ -127,10 +127,15 @@ export function summary(result: AssessmentResult, child: Child): string[] {
   return paras;
 }
 
+/** "manual", not "Manual Competence": the report wording adds "competence" itself. */
+function plainDomain(code: DomainScore["domain"]): string {
+  return DOMAIN_BY_CODE[code].name.toLowerCase().replace(/ competence$/, "");
+}
+
 export function domainNote(score: DomainScore, child: Child): string {
   const name = child.name;
   const domainCode = score.domain; // e.g. "vision", "auditory"
-  const domainName = DOMAIN_BY_CODE[score.domain].name.toLowerCase();
+  const domainName = plainDomain(score.domain);
 
   const vars = { name, domain: domainName };
 
@@ -208,6 +213,27 @@ export function laggingRecommendation(result: AssessmentResult, child: Child): s
     "report_lagging_recommendation",
     "{name} needs to urgently work on milestone{plural} {milestones} to cover up the lag using the videos given in the summary of the relevant competence.",
     { name: child.name, milestones: list, plural: lagging.length === 1 ? "" : "s" },
+  );
+}
+
+/** Shown under a competence graded Very weak or lower; empty otherwise. */
+export function medicalConsultationNote(score: DomainScore, child: Child): string {
+  if (!needsMedicalConsultation(score)) return "";
+  return getCmsText(
+    "report_medical_consultation",
+    "We recommend an immediate medical consultation for {name}'s {domain} competence.",
+    { name: child.name, domain: plainDomain(score.domain) },
+  );
+}
+
+/** Tells parents which of two videos to start with; empty unless there are two. */
+export function milestoneOrderNote(score: DomainScore, ageMonths: number): string {
+  const [lower, higher] = videoMilestones(score, ageMonths);
+  if (!higher) return "";
+  return getCmsText(
+    "report_milestone_order",
+    "First cover the lag of milestone {lower}, then move on to cover the lag of milestone {higher}.",
+    { lower: String(lower.number), higher: String(higher.number) },
   );
 }
 

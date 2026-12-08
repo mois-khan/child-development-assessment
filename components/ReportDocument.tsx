@@ -5,8 +5,8 @@ import { useSearchParams } from "next/navigation";
 import { DOMAINS, DOMAIN_BY_CODE, INPUT_DOMAINS, OUTPUT_DOMAINS } from "@/content/domains";
 import { formatAge, formatExactAge, summariseAge } from "@/lib/age";
 import { PLATFORM_NAME, PLATFORM_SHORT, phaseLabel, reportName } from "@/lib/naming";
-import { DISCLAIMER, getDisclaimer, getMilestoneSource, domainNote, getReportGuide, headline, laggingRecommendation, nextSteps, summary, overallSummary } from "@/lib/narrative";
-import { STATUS_SEVERITY, STATUSES, scoreAssessment } from "@/lib/scoring";
+import { DISCLAIMER, getDisclaimer, getMilestoneSource, domainNote, getReportGuide, headline, laggingRecommendation, medicalConsultationNote, milestoneOrderNote, nextSteps, summary, overallSummary } from "@/lib/narrative";
+import { STATUS_SEVERITY, STATUSES, scoreAssessment, videoMilestones } from "@/lib/scoring";
 import { itemBankReady, primeItemBank } from "@/lib/item-bank";
 import { primeCmsBank, cmsReady } from "@/lib/cms";
 import { stageForAge, stageProgressForAge } from "@/lib/stage";
@@ -633,14 +633,21 @@ export function ReportDocument({
                                   {domainNote(score, child)}
                                 </div>
                               </div>
-                              {/* Milestone QR video card */}
-                              {score.percent < 1 && (
-                                <MilestoneVideoRow
-                                    stageId={score.achievedStage}
-                                    domain={score.domain}
-                                    domainName={domain.name}
-                                />
+                              {medicalConsultationNote(score, child) && (
+                                <p className="mt-2.5 text-[11.5px] sm:text-[12px] font-bold leading-snug text-red-700">
+                                  {medicalConsultationNote(score, child)}
+                                </p>
                               )}
+                              {milestoneOrderNote(score, age.assessedExact) && (
+                                <p className="mt-2.5 text-[11.5px] sm:text-[12px] font-semibold leading-snug text-[#4D1435]">
+                                  {milestoneOrderNote(score, age.assessedExact)}
+                                </p>
+                              )}
+                              {/* Milestone QR video cards */}
+                              <MilestoneVideoRow
+                                milestones={videoMilestones(score, age.assessedExact)}
+                                domain={score.domain}
+                              />
                            </div>
                         </div>
                      </div>

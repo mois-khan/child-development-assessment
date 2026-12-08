@@ -112,6 +112,16 @@ async function run() {
     ['report_guide_5', 'While working to cover up the lag/s, the parents can join the child in the relevant Kaushalya Genius Kid Program course by scanning the QR code on the last page of this report under the recommendation. The course begins with a 7 days free demo.', 'Parent guide point 5 (page 2).'],
   ];
   for (const [id, content, description] of guideDefaults) blocks.push({ id, description, content });
+  blocks.push({
+    id: 'report_medical_consultation',
+    description: "Shown under a competence graded Very weak or lower. Variables: {name}, {domain}.",
+    content: "We recommend an immediate medical consultation for {name}'s {domain} competence.",
+  });
+  blocks.push({
+    id: 'report_milestone_order',
+    description: "Shown when a competence has two milestone videos. Variables: {lower}, {higher}.",
+    content: "First cover the lag of milestone {lower}, then move on to cover the lag of milestone {higher}.",
+  });
 
   console.log(Seeding ${blocks.length} CMS blocks...`);
 
