@@ -206,6 +206,7 @@ export type StatusCode =
   | "A+"
   | "A"
   | "A-"
+  | "A--"
   | "very_weak"
   | "extremely_weak"
   | "severely_weak";

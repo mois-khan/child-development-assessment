@@ -12,7 +12,7 @@ type Tone = "ahead" | "onTrack" | "support";
 
 function toneFor(score: DomainScore): Tone {
   if (score.status === "A++" || score.status === "A+") return "ahead";
-  if (score.status === "A") return "onTrack";
+  if (score.status === "A" || score.status === "A-") return "onTrack";
   return "support";
 }
 

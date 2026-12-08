@@ -338,10 +338,15 @@ describe("neurological age", () => {
 
 describe("what the chart says about the result", () => {
   test("classifies the approved 20-point grading boundaries", () => {
-    assert.equal(statusFromPercent(120.01), "A++");
+    assert.equal(statusFromPercent(121), "A++");
     assert.equal(statusFromPercent(120), "A+");
+    assert.equal(statusFromPercent(101), "A+");
     assert.equal(statusFromPercent(100), "A");
-    assert.equal(statusFromPercent(80), "A-");
+    assert.equal(statusFromPercent(99.6), "A"); // prints as 100%
+    assert.equal(statusFromPercent(99), "A-");
+    assert.equal(statusFromPercent(81), "A-");
+    assert.equal(statusFromPercent(80), "A--");
+    assert.equal(statusFromPercent(61), "A--");
     assert.equal(statusFromPercent(60), "very_weak");
     assert.equal(statusFromPercent(53.33), "very_weak");
     assert.equal(statusFromPercent(40), "extremely_weak");
@@ -369,7 +374,7 @@ describe("what the chart says about the result", () => {
     // 33 months is 2/3 into Phase VI-B: 6.67 boxes expected below the line.
     // Filled: Phases I–IV plus 1/3 of Phase V = 4.33 → 4.33 / 6.67 = 65%.
     assert.ok(Math.abs(auditory.percent - 0.65) < 1e-9, `got ${auditory.percent}`);
-    assert.equal(auditory.status, "A-");
+    assert.equal(auditory.status, "A--");
     assert.ok(domainNote(auditory, child).length > 0);
   });
 
@@ -474,7 +479,7 @@ describe("what the chart says about the result", () => {
     });
     for (const d of result.domainScores) {
       assert.ok(Math.abs(d.percent - 0.75) < 1e-9, `got ${d.percent}`);
-      assert.equal(d.status, "A-");
+      assert.equal(d.status, "A--");
     }
   });
 });
@@ -521,7 +526,7 @@ describe("the overall verdict", () => {
     const language = result.domainScores.find((d) => d.domain === "language")!;
     assert.equal(language.achievedStage, "s2");
     assert.ok(
-      ["A-", "very_weak", "extremely_weak", "severely_weak"].includes(language.status),
+      ["A--", "very_weak", "extremely_weak", "severely_weak"].includes(language.status),
       `language came out ${language.status}`,
     );
     assert.equal(result.overallRaisedBy, null);

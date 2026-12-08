@@ -1,6 +1,6 @@
 # How to print or save a KGKP report as PDF
 
-The report is laid out as A4 pages. On pages 3 and 4, each competence shows its
+The report is laid out as A4 pages. On pages 4 to 6, each competence shows its
 chart on the left and its **summary and QR video card on the right**. Follow
 these steps so the printout matches the screen.
 
@@ -25,7 +25,7 @@ route is to open the report on a computer. If you must use a phone:
 
 1. Use Chrome (Android) or Safari (iPhone).
 2. Tap **Download PDF**, choose **A4**, and save the PDF.
-3. Open the saved PDF and check pages 3–4 show the summary beside each chart
+3. Open the saved PDF and check pages 4–6 show the summary beside each chart
    before printing it.
 
 ## If the summary still drops below the chart

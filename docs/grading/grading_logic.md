@@ -41,7 +41,7 @@ below-line part is 100%. Implementation: `measureAgainstAgeLine()` and
 
 `actualBoxProgress` and `expectedBoxProgress` are values from 0 to 1. The
 result must be clamped to a minimum of 0, but must retain fractional precision
-for calculation and averaging. Round only for display.
+for calculation and averaging. Round only for display and grading, never before averaging.
 
 ## Partial-box example
 
@@ -49,18 +49,18 @@ A 45-day-old (one third into Phase II, so 1⅓ boxes below the line):
 
 ```text
 zero milestones:          0 / 1.333 * 100 = 0%     → Severely weak
-Phase I only:             1 / 1.333 * 100 = 75%    → A-
+Phase I only:             1 / 1.333 * 100 = 75%    → A- -
 up to the line:       1.333 / 1.333 * 100 = 100%   → A
 ```
 
 Under the previous 20-points-per-box rule the zero-milestone case scored 72%
-(A-), which is the error this amendment fixes.
+(then graded A-), which is the error this amendment fixes.
 
 A 33-month-old (two thirds into Phase VI-B, so 6⅔ boxes below the line) who
 has Phases I–IV and one third of Phase V:
 
 ```text
-4.333 / 6.667 * 100 = 65%  → A-
+4.333 / 6.667 * 100 = 65%  → A- -
 ```
 
 A 7-day-old who completes Phases I and II:
@@ -73,25 +73,28 @@ score                       = 135.33%  → A++
 
 ## Approved grade cutovers
 
-Boundary values belong to the weaker tier.
+This is the scale printed in the report's parent guide (adopted 8 Dec 2026).
+The percentage is **rounded to a whole number before grading**, so the grade
+always agrees with the figure shown to the parent. A is exactly 100%; elsewhere
+boundary values belong to the weaker tier.
 
-| Percentage | Grade / developmental summary tier | Position relative to age line |
+| Rounded percentage | Grade | Developmental summary tier |
 | --- | --- | --- |
-| `> 120%` | A++ — Highly advanced | More than one box above |
-| `> 100%` to `120%` | A+ — Advanced | Up to one box above |
-| `> 80%` to `100%` | A — Age appropriate | More than 80% of the space below the line filled |
-| `> 60%` to `80%` | A- — Mild developmental gap | 60–80% of it filled |
-| `> 40%` to `60%` | Very weak | 40–60% of it filled |
-| `> 20%` to `40%` | Extremely weak | 20–40% of it filled |
-| `0%` to `20%` | Severely weak | 20% or less of it filled |
+| above 120% | A++ | Highly advanced |
+| 101% to 120% | A+ | Advanced |
+| 100% | A | Age appropriate |
+| 81% to 99% | A- | Slightly below age level |
+| 61% to 80% | A- - | Mild developmental gap |
+| 41% to 60% | Very weak | Very weak |
+| 21% to 40% | Extremely weak | Extremely weak |
+| 0% to 20% | Severely weak | Severely weak |
 
-Examples:
+The parent guide's legend stops at "A- -"; the three weak tiers below 60% are
+unchanged from the earlier agreement.
 
-- `78%` is **A-** (mild developmental gap).
-- `60%` is **Very weak**.
-- `53.33%` is **Very weak**.
-- `40%` is **Extremely weak**.
-- `20%` is **Severely weak**.
+Internal status codes are `A++`, `A+`, `A`, `A-`, `A--`, `very_weak`,
+`extremely_weak`, `severely_weak`; CMS suffixes follow them (`A--` is
+`a_minus_minus`). Focus areas and doctor follow-up start at `A--` (80% or lower).
 
 ## Geometry is authoritative
 
@@ -110,7 +113,7 @@ overallPercent = (C1 + C2 + C3 + C4 + C5 + C6) / 6
 ```
 
 Classify the overall percentage using the same cutovers above. Round the final
-percentage only when displaying it in the report.
+percentage only when grading or displaying it.
 
 ## Narrative and CMS requirements
 

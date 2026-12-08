@@ -14,6 +14,8 @@ export function headline(result: AssessmentResult, child: Child): string {
     case "A":
       return `${name} is developing well across all six areas.`;
     case "A-":
+      return `${name} is developing well, with a few milestones still to cover.`;
+    case "A--":
       return `${name} is growing steadily, and some areas would benefit from focused support.`;
     case "very_weak":
       return `${name} would benefit from focused developmental support.`;
@@ -76,6 +78,17 @@ export function summary(result: AssessmentResult, child: Child): string[] {
     case "A-":
       paras.push(
         strong
+          ? `${name} is close to the age the chart expects, and is particularly strong in ${strong}.`
+          : `${name} is close to the age the chart expects across the six areas.`,
+      );
+      paras.push(
+        `A few milestones are still to be covered. The activities below are good ones to play at together.`,
+      );
+      break;
+
+    case "A--":
+      paras.push(
+        strong
           ? `It is worth saying first that ${name} is doing genuinely well in ${strong}.`
           : `${name} has real strengths to build on, and this report is a starting point rather than a verdict.`,
       );
@@ -129,7 +142,9 @@ export function domainNote(score: DomainScore, child: Child): string {
     case "A":
       return getCmsText(`domain_note_${domainCode}_a`, `${name} demonstrates age appropriate progress in the ${domainName} competence.`, vars);
     case "A-":
-      return getCmsText(`domain_note_${domainCode}_a_minus`, `${name} falls under a mild developmental gap category in the ${domainName} competence.`, vars);
+      return getCmsText(`domain_note_${domainCode}_a_minus`, `${name} is slightly below age appropriate progress in the ${domainName} competence, with a few milestones still to cover.`, vars);
+    case "A--":
+      return getCmsText(`domain_note_${domainCode}_a_minus_minus`, `${name} falls under a mild developmental gap category in the ${domainName} competence.`, vars);
     case "very_weak":
       return getCmsText(`domain_note_${domainCode}_very_weak`, `${name} shows a significant developmental gap in ${domainName} competence and would benefit from focused support.`, vars);
     case "extremely_weak":
@@ -153,7 +168,7 @@ export function nextSteps(result: AssessmentResult, child: Child): string[] {
     );
   }
 
-  if (result.overallStatus === "A-") {
+  if (result.overallStatus === "A--") {
     steps.push(
       `Take this report to your next appointment with your doctor and ask about a developmental screening.`,
     );
@@ -201,7 +216,7 @@ export const REPORT_GUIDE_TITLE = "UNDERSTANDING KECCT REPORT";
 export const REPORT_GUIDE_POINTS: string[] = [
   "Please check the details on page 1 and ensure the same are correct.",
   "The child’s age is marked on the report as the dotted line. The competencies derived from the answers to the questionnaire are displayed as the coloured / shaded portions under related competency column.",
-  "Page 2 shows the overall competencies spectrum of the child. The score of all the six competencies is given in the last row under the individual competency. The combined overall score and grade is given on the right side top corner, as per the following legend.",
+  "Page 3 shows the overall competencies spectrum of the child. The score of all the six competencies is given in the last row under the individual competency. The combined overall score and grade is given on the right side top corner, as per the following legend.",
   "Wherever a lag is detected in any competency milestone/s, the relevant QR is given in the summary. Scanning the QR will open the video which explains the activities to be done to cover up the lag.",
   "While working to cover up the lag/s, the parents can join the child in the relevant Kaushalya Genius Kid Program course by scanning the QR code on the last page of this report under the recommendation. The course begins with a 7 days free demo.",
 ];
@@ -215,7 +230,7 @@ export interface ReportGuide {
   legend: { grade: string; range: string }[];
 }
 
-/** Parent-facing "how to read this report" notes shown on page 2 (admin-editable). */
+/** Parent-facing "how to read this report" notes that make up page 2 (admin-editable). */
 export function getReportGuide(): ReportGuide {
   return {
     title: getCmsText("report_guide_title", REPORT_GUIDE_TITLE),
@@ -261,7 +276,8 @@ export function overallSummary(result: AssessmentResult, child: Child): string {
     "A++": "well beyond expectation",
     "A+": "beyond expectation",
     "A": "as expected",
-    "A-": "with a mild developmental gap",
+    "A-": "slightly below expectation",
+    "A--": "with a mild developmental gap",
     very_weak: "with a significant developmental gap",
     extremely_weak: "with an extremely significant developmental gap",
     severely_weak: "with a severe developmental gap",

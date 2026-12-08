@@ -406,7 +406,38 @@ export function ReportDocument({
           </div>
         </A4Page>
 
-        {/* Page 2: Progress & Spectrum */}
+        {/* Page 2: How to read this report (parent guide, CMS-editable) */}
+        <A4Page>
+          {(() => {
+            const guide = getReportGuide();
+            return (
+              <div className="pt-4 sm:pt-8">
+                <h2 className="border-b-[3px] border-[#4D1435] pb-3 mb-8 text-[1.15rem] sm:text-2xl print:text-2xl font-extrabold uppercase text-[#4D1435] tracking-wide">
+                  {guide.title}
+                </h2>
+                <ol className="list-decimal pl-6 space-y-6 text-[0.9rem] sm:text-base print:text-base leading-relaxed text-[#1D1D1B] font-medium marker:font-bold marker:text-[#4D1435]">
+                  {guide.points.map((p, i) => (
+                    <li key={i} className="pl-1">
+                      {p}
+                      {i === 2 && guide.legend.length > 0 && (
+                        <div className="mt-3 grid grid-cols-[auto_auto] w-fit border-[2px] border-[#4D1435] text-sm font-bold text-[#4D1435]">
+                          {guide.legend.map((l) => (
+                            <Fragment key={l.grade}>
+                              <span className="border-b border-r border-gray-300 px-5 py-1.5 whitespace-pre">{l.grade}</span>
+                              <span className="border-b border-gray-300 px-5 py-1.5">{l.range}</span>
+                            </Fragment>
+                          ))}
+                        </div>
+                      )}
+                    </li>
+                  ))}
+                </ol>
+              </div>
+            );
+          })()}
+        </A4Page>
+
+        {/* Page 3: Progress & Spectrum */}
         <A4Page>
           <div className="border-b-[2px] border-[#4D1435] pb-2 mb-4">
                <h2 className="text-[8px] sm:text-[12px] print:text-[12px] font-extrabold uppercase text-[#4D1435] tracking-tight">
@@ -523,35 +554,9 @@ export function ReportDocument({
            </div>
         </div>
 
-        {/* How to read this report (parent guide, CMS-editable) */}
-        {(() => {
-          const guide = getReportGuide();
-          return (
-            <div className="mt-3 border-[1.5px] border-[#4D1435] rounded-md px-3 py-2 break-inside-avoid">
-              <h5 className="text-[10px] font-extrabold uppercase tracking-wide text-[#4D1435] mb-1">{guide.title}</h5>
-              <ol className="list-decimal pl-4 space-y-0.5 text-[9px] leading-snug text-[#1D1D1B]">
-                {guide.points.map((p, i) => (
-                  <li key={i}>
-                    {p}
-                    {i === 2 && guide.legend.length > 0 && (
-                      <div className="mt-0.5 ml-1 grid grid-cols-[auto_auto] gap-x-3 w-fit font-semibold text-[#4D1435]">
-                        {guide.legend.map((l) => (
-                          <Fragment key={l.grade}>
-                            <span>{l.grade}</span>
-                            <span>{l.range}</span>
-                          </Fragment>
-                        ))}
-                      </div>
-                    )}
-                  </li>
-                ))}
-              </ol>
-            </div>
-          );
-        })()}
       </A4Page>
 
-        {/* Page 3+: Breakdowns */}
+        {/* Pages 4-6: Breakdowns */}
         {(() => {
            // We will split the 6 domains into 2 per page to fit A4 nicely without squishing.
            const orderedScores = [...result.domainScores].sort((a, b) => DOMAIN_BY_CODE[a.domain].order - DOMAIN_BY_CODE[b.domain].order);
@@ -646,7 +651,7 @@ export function ReportDocument({
            ));
         })()}
 
-        {/* Page 5: Overall Result */}
+        {/* Page 7: Overall Result */}
         <A4Page>
            <div className="border-b-[3px] border-[#4D1435] pb-4 mb-10 flex flex-row justify-between items-center gap-4 mt-4">
              <h2 className="text-[1.15rem] sm:text-2xl font-extrabold uppercase text-[#4D1435] tracking-wide">OVERALL RESULT:</h2>
@@ -678,7 +683,7 @@ export function ReportDocument({
 
         </A4Page>
 
-        {/* Page 6: Disclaimer */}
+        {/* Page 8: Disclaimer */}
         <A4Page isLastPage>
            <div className="pt-8">
              <h4 className="text-lg font-bold uppercase text-[#4D1435] tracking-wider mb-3">Disclaimer:</h4>

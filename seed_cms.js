@@ -43,6 +43,9 @@ const GRADE_TEMPLATES = {
     `{name} demonstrates age appropriate progress in the ${domainName} competence. Continued support and consistent routine at this crucial juncture will accelerate the progress further. Please follow the recommendations given in the 'overall result' section of this report.`,
 
   a_minus: (domainName) =>
+    `{name} is slightly below age appropriate progress in the ${domainName} competence, with a few milestones still to cover. Consistent practice at home will help close the gap. Please scan the QR code here to access the FREE video.`,
+
+  a_minus_minus: (domainName) =>
     `{name} falls under a mild developmental gap category in the ${domainName} competence. This indicates that there is a need for ongoing support to help {name} thrive in the ${domainName} competence. Our activities library has the appropriate video to guide you to conduct the necessary simple activities with the child right at home. Please scan the QR code here to access the FREE video.`,
 
   very_weak: (domainName) =>
@@ -58,8 +61,9 @@ const GRADE_TEMPLATES = {
 const GRADE_DESCRIPTIONS = {
   a_plus_plus: 'Grade: A++ (Highly Advanced) — shown when score > 120%',
   a_plus:      'Grade: A+ (Advanced) — shown when score 101–120%',
-  a:           'Grade: A (On Track) — shown when score >80–100%',
-  a_minus:     'Grade: A- (Mild Gap) — shown when score >60–80%',
+  a:           'Grade: A (On Track) — shown when score is exactly 100%',
+  a_minus:     'Grade: A- (Slightly Below) — shown when score >80% and below 100%',
+  a_minus_minus: 'Grade: A- - (Mild Gap) — shown when score >60–80%',
   very_weak:   'Very weak — shown when score >40–60%',
   extremely_weak: 'Extremely weak — shown when score >20–40%',
   severely_weak: 'Severely weak — shown when score 0–20%',

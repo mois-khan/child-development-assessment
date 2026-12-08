@@ -115,6 +115,11 @@ export const STATUSES: Record<StatusCode, Status> = {
   "A-": {
     code: "A-",
     label: "Slightly Below Average",
+    meaning: "A few expected milestones are still to be covered.",
+  },
+  "A--": {
+    code: "A- -",
+    label: "Mild Developmental Gap",
     meaning: "Missed some expected milestones. Monitor closely.",
   },
   very_weak: {
@@ -139,21 +144,26 @@ export const STATUS_SEVERITY: Record<StatusCode, number> = {
   "A+": 1,
   "A": 2,
   "A-": 3,
-  very_weak: 4,
-  extremely_weak: 5,
-  severely_weak: 6,
+  "A--": 4,
+  very_weak: 5,
+  extremely_weak: 6,
+  severely_weak: 7,
 };
 
 
 /**
- * Standard grade status determined by developmental quotient / percentage:
- * Boundaries belong to the weaker tier. See docs/grading/grading_logic.md.
+ * The grade scale printed in the report's parent guide. A is exactly 100%;
+ * elsewhere boundaries belong to the weaker tier. It grades the rounded figure
+ * the parent sees, so "100%" can never be printed beside A-.
+ * See docs/grading/grading_logic.md.
  */
-export function statusFromPercent(percent: number): StatusCode {
+export function statusFromPercent(exactPercent: number): StatusCode {
+  const percent = Math.round(exactPercent);
   if (percent > 120) return "A++";
   if (percent > 100) return "A+";
-  if (percent > 80) return "A";
-  if (percent > 60) return "A-";
+  if (percent === 100) return "A";
+  if (percent > 80) return "A-";
+  if (percent > 60) return "A--";
   if (percent > 40) return "very_weak";
   if (percent > 20) return "extremely_weak";
   return "severely_weak";
@@ -626,7 +636,7 @@ function pickHighlights(scores: DomainScore[]): {
     .reverse()
     .filter(
       (d) =>
-        STATUS_SEVERITY[d.status] >= STATUS_SEVERITY["A-"] || metric(d) <= mean - SPREAD,
+        STATUS_SEVERITY[d.status] >= STATUS_SEVERITY["A--"] || metric(d) <= mean - SPREAD,
     )
     .slice(0, 2)
     .map((d) => d.domain);

@@ -45,12 +45,12 @@ Assessment walk (app/assessment/[id]/page.tsx)
   - Saves stages asked to `assessments.stages_by_domain`
   - On complete: sets status='complete', completed_at=now()
         ↓
-lib/scoring.ts::scoreAssessment()  → AssessmentResult (A++, A+, A, A-, Very weak, Extremely weak, Severely weak)
+lib/scoring.ts::scoreAssessment()  → AssessmentResult (A++, A+, A, A-, A- -, Very weak, Extremely weak, Severely weak)
         ↓
 lib/narrative.ts::domainNote()     → reads lib/cms.ts::getCmsText() for per-domain summaries
                                    ← cms_blocks table in Supabase (admin-editable)
         ↓
-components/ReportDocument.tsx      → renders the 5-page A4 PDF
+components/ReportDocument.tsx      → renders the 8-page A4 PDF
 ```
 
 ### 2.3 The Scoring Model (DO NOT CHANGE without client approval)
@@ -59,9 +59,9 @@ components/ReportDocument.tsx      → renders the 5-page A4 PDF
 - **Age baseline** = the whole space below the red age line is 100%. Filling it up to the line = 100%; unfilled space lowers the score in proportion (zero milestones = 0%, at any age). Agreed 4 Dec 2026.
 - **Box credit** = each full box beyond the age point contributes +20%; a partial box contributes its proportion of scored YES answers.
 - **Formula** = `(filledBelowLine / expectedBoxes) × 100 + boxesAboveLine × 20` — `measureAgainstAgeLine()` + `combineLinePercent()` in `lib/scoring.ts`.
-- **Grade thresholds**: boundaries belong to the weaker tier — A++ > 120%, A+ > 100–120%, A > 80–100%, A- > 60–80%, Very weak > 40–60%, Extremely weak > 20–40%, Severely weak 0–20%.
+- **Grade thresholds** (the parent guide's scale, 8 Dec 2026): graded on the rounded percentage; boundaries belong to the weaker tier — A++ > 120%, A+ > 100–120%, A = 100%, A- > 80% and < 100%, A- - > 60–80%, Very weak > 40–60%, Extremely weak > 20–40%, Severely weak 0–20%.
 - **Overall grade** = the arithmetic average of the six competence percentages.
-- **Precision** = retain partial-box decimals for grading and the overall average; round only when displaying a percentage. See `docs/grading/grading_logic.md` for the full approved contract.
+- **Precision** = retain partial-box decimals for the overall average; round only when grading or displaying a percentage. See `docs/grading/grading_logic.md` for the full approved contract.
 
 ### 2.4 Stage-for-Age Rule (CLIENT-SPECIFIED — DO NOT CHANGE)
 
@@ -153,8 +153,9 @@ milestone_videos (id, stage_id, domain, title, description, redirect_url, thumbn
 3. **Apply migration 0030**: `npx supabase db push` — registers /admin/content and exempts schools from assessment payment gate
 4. **Apply migration 0032**: `npx supabase db push` — seeds `report_lagging_recommendation` and `report_milestone_source` (the report falls back to the same default text until then)
 5. **Apply migration 0033**: seeds the page-2 parent guide (`report_guide_title`, `report_guide_1`..`5`, `report_guide_legend`); the report falls back to the same default text until then
-6. **OR run**: `SUPABASE_SERVICE_ROLE_KEY=<key> node seed_cms.js` to seed CMS blocks directly
-7. After seeding, edit block content in admin at `/admin/content`
+6. **Apply migration 0034**: adds the `domain_note_{domain}_a_minus_minus` blocks and updates the guide's page number
+7. **OR run**: `SUPABASE_SERVICE_ROLE_KEY=<key> node seed_cms.js` to seed CMS blocks directly
+8. After seeding, edit block content in admin at `/admin/content`
 
 ---
 
@@ -179,16 +180,16 @@ milestone_videos (id, stage_id, domain, title, description, redirect_url, thumbn
 - **NEVER** use images or raster graphics for UI components (like thumbnails or icons). **ALWAYS** use inline SVG icons to ensure crisp printing, scalability, and professional design.
 
 ### 5.3 Report Rules
-- The report is **5 pages** of A4 (210mm × 297mm, `height: 297mm`). Never collapse to fewer pages without design approval.
-- Page 1: Cover + Profile · Page 2: Spectrum Chart · Pages 3-4: Per-Competence (2 per page) · Page 5: Conclusion
+- The report is **8 pages** of A4 (210mm × 297mm, `height: 297mm`). Never collapse to fewer pages without design approval.
+- Page 1: Cover + Profile · Page 2: Parent guide (how to read the report) · Page 3: Spectrum Chart · Pages 4-6: Per-Competence (2 per page) · Page 7: Conclusion · Page 8: Disclaimer
 - The **red dashed age line** must use `stageForAge(age.assessedMonths)` to find which row to draw on.
 - The **spectrum chart shading** must be proportional to `score.percent` for the partial (current) phase — NOT hardcoded to 50%.
-- The **mini-chart** on pages 3-4 must show Phase, Brain Stage name, and Time Frame columns.
+- The **mini-chart** on pages 4-6 must show Phase, Brain Stage name, and Time Frame columns.
 - `MilestoneVideoRow` appears in a per-competence section only when that competence is below its exact-age expectation.
-- `CourseRow` appears only on page 5 (final recommendation).
+- `CourseRow` appears only on page 7 (final recommendation).
 
 ### 5.4 CMS Rules
-- All domain notes are keyed as: `domain_note_{domainCode}_{grade}` where grade is `a_plus_plus`, `a_plus`, `a`, `a_minus`, `very_weak`, `extremely_weak`, or `severely_weak`.
+- All domain notes are keyed as: `domain_note_{domainCode}_{grade}` where grade is `a_plus_plus`, `a_plus`, `a`, `a_minus`, `a_minus_minus`, `very_weak`, `extremely_weak`, or `severely_weak`.
 - The disclaimer is keyed as: `report_disclaimer`; its milestone-source line as `report_milestone_source`.
 - The lagging-milestones recommendation is keyed as `report_lagging_recommendation` (variables `{name}`, `{milestones}`, `{plural}`).
 - The overall headline is generated by `lib/narrative.ts::headline()` — NOT from CMS (it's too dynamic).
@@ -208,7 +209,7 @@ milestone_videos (id, stage_id, domain, title, description, redirect_url, thumbn
 ```
 lib/stage.ts              → stageForAge() — stage from child age
 lib/age.ts                → summariseAge() — age calculation with prematurity correction
-lib/scoring.ts            → scoreAssessment() — the seven-tier age-line scoring engine
+lib/scoring.ts            → scoreAssessment() — the eight-tier age-line scoring engine
 lib/narrative.ts          → headline(), domainNote(), DISCLAIMER — reads CMS via getCmsText()
 lib/cms.ts                → primeCmsBank(), getCmsText() — CMS cache singleton
 lib/naming.ts             → reportName(), phaseLabel() — display strings
@@ -223,9 +224,9 @@ content/stages.ts         → BRAIN_STAGES (9 stages, their averageMonths, super
 content/domains.ts        → DOMAINS (6 competences), INPUT_DOMAINS, OUTPUT_DOMAINS
 content/items.ts          → shipped item bank (overrideable via DB)
 
-components/ReportDocument.tsx      → The full 5-page A4 report renderer
-components/report/CourseRow.tsx    → Course recommendation card (page 5 only)
-components/report/MilestoneVideoRow.tsx → Video recommendation with QR (pages 3-4)
+components/ReportDocument.tsx      → The full 8-page A4 report renderer
+components/report/CourseRow.tsx    → Course recommendation card (page 7 only)
+components/report/MilestoneVideoRow.tsx → Video recommendation with QR (pages 4-6)
 
 app/assessment/[id]/page.tsx       → The question walk (intro → questions → finish)
 app/children/[id]/page.tsx         → Child profile + assessment history
