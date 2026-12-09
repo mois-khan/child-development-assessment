@@ -567,13 +567,13 @@ export function ReportDocument({
 
            return pages.map((pair, pIdx) => (
              <A4Page key={pIdx}>
-               <div className="flex-1 flex flex-col justify-between">
+               <div className="flex-1 flex flex-col gap-3">
                  {pair.map((score) => {
                    const domain = DOMAIN_BY_CODE[score.domain];
                    const romanDomain = ["I", "II", "III", "IV", "V", "VI"][domain.order - 1];
 
                    return (
-                     <div key={score.domain} className="flex flex-col border-b border-gray-200 pb-3 last:border-0 last:pb-0 break-inside-avoid">
+                     <div key={score.domain} className="flex-1 flex flex-col border-b border-gray-200 pb-3 last:border-0 last:pb-0 break-inside-avoid">
                         <div className="flex flex-row justify-between items-center mb-2.5 border-b border-[#4D1435] pb-1.5 gap-2">
                              <h2 className="text-[12px] sm:text-[14px] font-bold uppercase text-[#4D1435] tracking-tight flex items-center min-w-0 flex-1">
                                <span className="mr-2 border-2 border-[#4D1435] rounded-full w-4 h-4 sm:w-5 sm:h-5 inline-flex items-center justify-center text-[8px] sm:text-[9.5px] shrink-0 font-bold">{romanDomain}</span>
@@ -585,7 +585,8 @@ export function ReportDocument({
                             </div>
                           </div>
 
-                        <div className="flex flex-col sm:flex-row print:flex-row gap-5 items-start">
+                        {/* items-stretch: the narrative column is as tall as the chart, so the video cards can sit on the section's bottom edge */}
+                        <div className="flex-1 flex flex-col sm:flex-row print:flex-row gap-5 sm:items-stretch print:items-stretch">
                            {/* Mini Chart — h-fit self-start ensures border hugs rows tightly with no extra white space */}
                            <div className="w-[290px] shrink-0 border-[2px] border-[#4D1435] flex flex-col font-sans text-[9px] h-fit self-start relative">
                               <div className="flex border-b-[2px] border-[#4D1435] text-center font-extrabold text-white py-1 bg-[#4d4d4d] uppercase text-[7.5px] tracking-wide">
@@ -660,7 +661,7 @@ export function ReportDocument({
 
         {/* Page 7: Overall Result */}
         <A4Page>
-           <div className="border-b-[3px] border-[#4D1435] pb-4 mb-10 flex flex-row justify-between items-center gap-4 mt-4">
+           <div className="border-b-[3px] border-[#4D1435] pb-4 mb-8 flex flex-row justify-between items-center gap-4">
              <h2 className="text-[1.15rem] sm:text-2xl font-extrabold uppercase text-[#4D1435] tracking-wide">OVERALL RESULT:</h2>
                <div className="flex flex-col items-center justify-center min-w-[80px] sm:min-w-[140px] px-4 sm:px-8 py-2 sm:py-4 rounded-xl sm:rounded-2xl border-[3px] sm:border-[5px] border-[#4D1435] bg-[#4D1435] text-white shadow-xl shrink-0">
                <span className="text-3xl sm:text-5xl font-black tracking-tight leading-none">{STATUSES[result.overallStatus].code}</span>
@@ -668,21 +669,21 @@ export function ReportDocument({
              </div>
            </div>
 
-           <div className="space-y-12">
+           <div className="space-y-9">
              <div>
-               <p className="text-xl leading-[2] text-gray-800 font-medium">{overallSummary(result, child)}</p>
+               <p className="text-[19px] leading-[1.85] text-gray-800 font-medium">{overallSummary(result, child)}</p>
              </div>
 
              <div>
-               <h3 className="text-xl font-bold uppercase text-[#4D1435] tracking-wider mb-4">Recommendation:</h3>
+               <h3 className="text-lg font-bold uppercase text-[#4D1435] tracking-wider mb-3">Recommendation:</h3>
                {lagging && (
-                 <p className="text-xl leading-[2] text-gray-800 font-medium mb-4">{lagging}</p>
+                 <p className="text-[19px] leading-[1.85] text-gray-800 font-medium mb-3">{lagging}</p>
                )}
-               <p className="text-xl leading-[2] text-gray-800 font-medium">
-                  {lagging && "Thereafter, "}<span className="font-bold underline px-1">{child.name}</span> needs to join <span className="font-bold">Phase {startStage.roman} Course</span> of the KGKP for further enhancement of his/her Competencies to raise the IQ. Please use the link below to explore the Course to help you make a decision to continue further.
+               <p className="text-[19px] leading-[1.85] text-gray-800 font-medium">
+                  {lagging && "Thereafter, "}<span className="font-bold underline px-1">{child.name}</span> needs to join <span className="font-bold">Phase {startStage.roman} Course 1</span> of the KGKP for further enhancement of his/her Competencies to raise the IQ. Please use the link below to explore the Course to help you make a decision to continue further.
                </p>
                
-               <div className="mt-8">
+               <div className="mt-6">
                     <CourseRow stageId={startStage.id} childName={child.name} />
                   </div>
              </div>
