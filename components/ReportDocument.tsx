@@ -406,38 +406,7 @@ export function ReportDocument({
           </div>
         </A4Page>
 
-        {/* Page 2: How to read this report (parent guide, CMS-editable) */}
-        <A4Page>
-          {(() => {
-            const guide = getReportGuide();
-            return (
-              <div className="pt-4 sm:pt-8">
-                <h2 className="border-b-[3px] border-[#4D1435] pb-3 mb-8 text-[1.15rem] sm:text-2xl print:text-2xl font-extrabold uppercase text-[#4D1435] tracking-wide">
-                  {guide.title}
-                </h2>
-                <ol className="list-decimal pl-6 space-y-6 text-[0.9rem] sm:text-base print:text-base leading-relaxed text-[#1D1D1B] font-medium marker:font-bold marker:text-[#4D1435]">
-                  {guide.points.map((p, i) => (
-                    <li key={i} className="pl-1">
-                      {p}
-                      {i === 2 && guide.legend.length > 0 && (
-                        <div className="mt-3 grid grid-cols-[auto_auto] w-fit border-[2px] border-[#4D1435] text-sm font-bold text-[#4D1435]">
-                          {guide.legend.map((l) => (
-                            <Fragment key={l.grade}>
-                              <span className="border-b border-r border-gray-300 px-5 py-1.5 whitespace-pre">{l.grade}</span>
-                              <span className="border-b border-gray-300 px-5 py-1.5">{l.range}</span>
-                            </Fragment>
-                          ))}
-                        </div>
-                      )}
-                    </li>
-                  ))}
-                </ol>
-              </div>
-            );
-          })()}
-        </A4Page>
-
-        {/* Page 3: Progress & Spectrum */}
+        {/* Page 2: How to read this report (CMS-editable guide) below the overall spectrum */}
         <A4Page>
           <div className="border-b-[2px] border-[#4D1435] pb-2 mb-4">
                <h2 className="text-[8px] sm:text-[12px] print:text-[12px] font-extrabold uppercase text-[#4D1435] tracking-tight">
@@ -467,7 +436,7 @@ export function ReportDocument({
              </h4>
              
              {/* Spectrum Chart */}
-             <div className="w-full overflow-x-auto overflow-y-hidden [&::-webkit-scrollbar]:h-[4px] [&::-webkit-scrollbar-thumb]:bg-gray-400 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-track]:bg-transparent pb-2" style={{ scrollbarWidth: 'thin' }}>
+             <div className="w-full flex-1 flex flex-col overflow-x-auto overflow-y-hidden [&::-webkit-scrollbar]:h-[4px] [&::-webkit-scrollbar-thumb]:bg-gray-400 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-track]:bg-transparent pb-2" style={{ scrollbarWidth: 'thin' }}>
                <div className="relative min-w-[700px] flex-1 min-h-0 w-full border-[2px] border-[#4D1435] flex flex-col font-sans text-xs mb-4 print:min-w-0">
               
               {/* Headers */}
@@ -554,6 +523,34 @@ export function ReportDocument({
            </div>
         </div>
 
+
+          {(() => {
+            const guide = getReportGuide();
+            return (
+              <div className="mt-4">
+                <h2 className="border-b-[3px] border-[#4D1435] pb-1.5 mb-2.5 text-[1rem] sm:text-xl print:text-xl font-extrabold uppercase text-[#4D1435] tracking-wide">
+                  {guide.title}
+                </h2>
+                <ol className="list-decimal pl-5 space-y-1.5 text-[11px] sm:text-[11.5px] print:text-[11.5px] leading-snug text-[#1D1D1B] font-medium marker:font-bold marker:text-[#4D1435]">
+                  {guide.points.map((p, i) => (
+                    <li key={i} className="pl-1">
+                      {p}
+                      {i === 2 && guide.legend.length > 0 && (
+                        <div className="mt-1.5 grid grid-flow-col auto-cols-max w-fit border-[1.5px] border-[#4D1435] text-[10.5px] font-bold text-[#4D1435]">
+                          {guide.legend.map((l) => (
+                            <div key={l.grade} className="flex gap-2 border-b border-r border-gray-300 px-2.5 py-0.5 whitespace-pre">
+                              <span>{l.grade}</span>
+                              <span className="font-semibold">{l.range}</span>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </li>
+                  ))}
+                </ol>
+              </div>
+            );
+          })()}
       </A4Page>
 
         {/* Pages 4-6: Breakdowns */}
@@ -567,13 +564,13 @@ export function ReportDocument({
 
            return pages.map((pair, pIdx) => (
              <A4Page key={pIdx}>
-               <div className="flex-1 flex flex-col gap-3">
+               <div className="flex-1 flex flex-col justify-between gap-3">
                  {pair.map((score) => {
                    const domain = DOMAIN_BY_CODE[score.domain];
                    const romanDomain = ["I", "II", "III", "IV", "V", "VI"][domain.order - 1];
 
                    return (
-                     <div key={score.domain} className="flex-1 flex flex-col border-b border-gray-200 pb-3 last:border-0 last:pb-0 break-inside-avoid">
+                     <div key={score.domain} className="flex flex-col border-b border-gray-200 pb-3 last:border-0 last:pb-0 break-inside-avoid">
                         <div className="flex flex-row justify-between items-center mb-2.5 border-b border-[#4D1435] pb-1.5 gap-2">
                              <h2 className="text-[12px] sm:text-[14px] font-bold uppercase text-[#4D1435] tracking-tight flex items-center min-w-0 flex-1">
                                <span className="mr-2 border-2 border-[#4D1435] rounded-full w-4 h-4 sm:w-5 sm:h-5 inline-flex items-center justify-center text-[8px] sm:text-[9.5px] shrink-0 font-bold">{romanDomain}</span>
@@ -586,15 +583,15 @@ export function ReportDocument({
                           </div>
 
                         {/* items-stretch: the narrative column is as tall as the chart, so the video cards can sit on the section's bottom edge */}
-                        <div className="flex-1 flex flex-col sm:flex-row print:flex-row gap-5 sm:items-stretch print:items-stretch">
+                        <div className="flex flex-col sm:flex-row print:flex-row gap-5 sm:items-stretch print:items-stretch">
                            {/* Mini Chart — h-fit self-start ensures border hugs rows tightly with no extra white space */}
-                           <div className="w-[290px] shrink-0 border-[2px] border-[#4D1435] flex flex-col font-sans text-[9px] h-fit self-start relative">
+                           <div className="w-[290px] shrink-0 border-[2px] border-[#4D1435] flex flex-col font-sans text-[9px] relative">
                               <div className="flex border-b-[2px] border-[#4D1435] text-center font-extrabold text-white py-1 bg-[#4d4d4d] uppercase text-[7.5px] tracking-wide">
                                   <div className="w-[84px] border-r-[2px] border-[#4D1435] flex items-center justify-center shrink-0">BRAIN STAGE</div>
                                   <div className="w-[76px] border-r-[2px] border-[#4D1435] flex items-center justify-center shrink-0">TIME FRAME</div>
                                   <div className="flex-1 flex items-center justify-center">{domain.short} COMPETENCE</div>
                               </div>
-                              <div className="flex flex-col relative">
+                              <div className="flex flex-col relative flex-1">
                                 {/* Age Line */}
                                 <div 
                                   className="absolute left-0 w-full border-t border-red-500 border-dashed z-10 flex items-center"
@@ -607,7 +604,7 @@ export function ReportDocument({
                                 {reversedStages.map((stage, sIdx) => {
                                   const isLast = sIdx === reversedStages.length - 1;
                                   return (
-                                    <div key={stage.id} className={`flex h-[35px] ${!isLast ? 'border-b border-gray-400' : ''}`}>
+                                    <div key={stage.id} className={`flex flex-1 min-h-[35px] ${!isLast ? 'border-b border-gray-400' : ''}`}>
                                        <div className="w-[84px] border-r border-[#4D1435] flex flex-col items-center justify-center font-bold text-[7px] text-center px-1 leading-tight shrink-0" style={{ backgroundColor: STAGE_COLORS[stage.id], color: (stage.id === 's3' || stage.id === 's2' || stage.id === 's4') ? '#000' : '#fff' }}>
                                            <span className="text-[9px] mb-0.5 font-extrabold">{stage.roman}</span>
                                            <span className="truncate max-w-full font-bold">{stage.name}</span>
@@ -659,8 +656,8 @@ export function ReportDocument({
            ));
         })()}
 
-        {/* Page 7: Overall Result */}
-        <A4Page>
+        {/* Page 6: Overall result, course and disclaimer */}
+        <A4Page isLastPage>
            <div className="border-b-[3px] border-[#4D1435] pb-4 mb-8 flex flex-row justify-between items-center gap-4">
              <h2 className="text-[1.15rem] sm:text-2xl font-extrabold uppercase text-[#4D1435] tracking-wide">OVERALL RESULT:</h2>
                <div className="flex flex-col items-center justify-center min-w-[80px] sm:min-w-[140px] px-4 sm:px-8 py-2 sm:py-4 rounded-xl sm:rounded-2xl border-[3px] sm:border-[5px] border-[#4D1435] bg-[#4D1435] text-white shadow-xl shrink-0">
@@ -669,17 +666,17 @@ export function ReportDocument({
              </div>
            </div>
 
-           <div className="space-y-9">
+           <div className="space-y-5">
              <div>
-               <p className="text-[19px] leading-[1.85] text-gray-800 font-medium">{overallSummary(result, child)}</p>
+               <p className="text-[16px] leading-relaxed text-gray-800 font-medium">{overallSummary(result, child)}</p>
              </div>
 
              <div>
                <h3 className="text-lg font-bold uppercase text-[#4D1435] tracking-wider mb-3">Recommendation:</h3>
                {lagging && (
-                 <p className="text-[19px] leading-[1.85] text-gray-800 font-medium mb-3">{lagging}</p>
+                 <p className="text-[16px] leading-relaxed text-gray-800 font-medium mb-3">{lagging}</p>
                )}
-               <p className="text-[19px] leading-[1.85] text-gray-800 font-medium">
+               <p className="text-[16px] leading-relaxed text-gray-800 font-medium">
                   {lagging && "Thereafter, "}<span className="font-bold underline px-1">{child.name}</span> needs to join <span className="font-bold">Phase {startStage.roman} Course 1</span> of the KGKP for further enhancement of his/her Competencies to raise the IQ. Please use the link below to explore the Course to help you make a decision to continue further.
                </p>
                
@@ -689,20 +686,18 @@ export function ReportDocument({
              </div>
            </div>
 
-        </A4Page>
-
-        {/* Page 8: Disclaimer */}
-        <A4Page isLastPage>
-           <div className="pt-8">
-             <h4 className="text-lg font-bold uppercase text-[#4D1435] tracking-wider mb-3">Disclaimer:</h4>
-             <p className="text-[0.85rem] leading-relaxed text-gray-600 text-justify whitespace-pre-wrap">
+           {/* Disclaimer sits under the recommended course */}
+           <div className="mt-auto pt-6">
+             <h4 className="text-sm font-bold uppercase text-[#4D1435] tracking-wider mb-1.5">Disclaimer:</h4>
+             <p className="text-[10.5px] leading-snug text-gray-600 text-justify whitespace-pre-wrap">
                {getDisclaimer()}
              </p>
-             <p className="mt-4 text-[0.85rem] text-gray-500 font-medium">
+             <p className="mt-2 text-[10.5px] text-gray-500 font-medium">
                 {getMilestoneSource()}
              </p>
            </div>
         </A4Page>
+
         </div>
 
         {/* Floating actions: Share & Download PDF */}

@@ -50,7 +50,7 @@ lib/scoring.ts::scoreAssessment()  → AssessmentResult (A++, A+, A, A-, A- -, V
 lib/narrative.ts::domainNote()     → reads lib/cms.ts::getCmsText() for per-domain summaries
                                    ← cms_blocks table in Supabase (admin-editable)
         ↓
-components/ReportDocument.tsx      → renders the 8-page A4 PDF
+components/ReportDocument.tsx      → renders the 6-page A4 PDF
 ```
 
 ### 2.3 The Scoring Model (DO NOT CHANGE without client approval)
@@ -183,13 +183,13 @@ milestone_videos (id, stage_id, domain, title, description, redirect_url, thumbn
 - **NEVER** use images or raster graphics for UI components (like thumbnails or icons). **ALWAYS** use inline SVG icons to ensure crisp printing, scalability, and professional design.
 
 ### 5.3 Report Rules
-- The report is **8 pages** of A4 (210mm × 297mm, `height: 297mm`). Never collapse to fewer pages without design approval.
-- Page 1: Cover + Profile · Page 2: Parent guide (how to read the report) · Page 3: Spectrum Chart · Pages 4-6: Per-Competence (2 per page) · Page 7: Conclusion · Page 8: Disclaimer
+- The report is **6 pages** of A4 (210mm × 297mm, `height: 297mm`). Never change the page count without design approval.
+- Page 1: Cover + Profile · Page 2: Overall Spectrum Chart with the parent guide below it · Pages 3-5: Per-Competence (2 per page; the chart stretches to the milestone video cards) · Page 6: Overall result + recommended course + Disclaimer
 - The **red dashed age line** must use `stageForAge(age.assessedMonths)` to find which row to draw on.
 - The **spectrum chart shading** must be proportional to `score.percent` for the partial (current) phase — NOT hardcoded to 50%.
 - The **mini-chart** on pages 4-6 must show Phase, Brain Stage name, and Time Frame columns.
 - `MilestoneVideoRow` shows the boxes chosen by `videoMilestones()`: unfilled below the age line, lowest first, two at most (only the lowest for Very weak or worse). The overall recommendation names the same numbers.
-- `CourseRow` appears only on page 7 (final recommendation).
+- `CourseRow` appears only on page 6 (final recommendation).
 
 ### 5.4 CMS Rules
 - All domain notes are keyed as: `domain_note_{domainCode}_{grade}` where grade is `a_plus_plus`, `a_plus`, `a`, `a_minus`, `a_minus_minus`, `very_weak`, `extremely_weak`, or `severely_weak`.
@@ -228,9 +228,9 @@ content/stages.ts         → BRAIN_STAGES (9 stages, their averageMonths, super
 content/domains.ts        → DOMAINS (6 competences), INPUT_DOMAINS, OUTPUT_DOMAINS
 content/items.ts          → shipped item bank (overrideable via DB)
 
-components/ReportDocument.tsx      → The full 8-page A4 report renderer
-components/report/CourseRow.tsx    → Course recommendation card (page 7 only)
-components/report/MilestoneVideoRow.tsx → Video recommendation with QR (pages 4-6)
+components/ReportDocument.tsx      → The full 6-page A4 report renderer
+components/report/CourseRow.tsx    → Course recommendation card (page 6 only)
+components/report/MilestoneVideoRow.tsx → Video recommendation with QR (pages 3-5)
 
 app/assessment/[id]/page.tsx       → The question walk (intro → questions → finish)
 app/children/[id]/page.tsx         → Child profile + assessment history
