@@ -55,15 +55,19 @@ export function MilestoneVideoRow({ milestones, domain }: MilestoneVideoRowProps
   const paired = cards.length > 1;
 
   return (
-    <div className="mt-3 pt-2.5 border-t border-gray-200 w-full flex flex-col">
-      <span className="text-[9.5px] sm:text-[10px] font-bold uppercase tracking-widest text-gray-500 mb-1">
-        Milestone Activity Video{paired ? "s" : ""}
-      </span>
+    // mt-auto pins the cards to the bottom of the competence section, so the
+    // QR blocks line up from one section to the next.
+    <div className="mt-auto pt-3 w-full">
+      <div className="pt-2.5 border-t border-gray-200 w-full flex flex-col">
+        <span className="text-[9.5px] sm:text-[10px] font-bold uppercase tracking-widest text-gray-500 mb-1">
+          Milestone Activity Video{paired ? "s" : ""}
+        </span>
 
-      <div className={paired ? "grid grid-cols-2 gap-2" : "w-full"}>
-        {cards.map(({ number, video }) => (
-          <VideoCard key={number} number={number} video={video} compact={paired} />
-        ))}
+        <div className={paired ? "flex flex-col gap-1.5" : "w-full"}>
+          {cards.map(({ number, video }) => (
+            <VideoCard key={number} number={number} video={video} compact={paired} />
+          ))}
+        </div>
       </div>
     </div>
   );
@@ -73,11 +77,11 @@ function VideoCard({ number, video, compact }: { number: number; video: Mileston
   const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=${encodeURIComponent(video.redirect_url)}&color=000000&bgcolor=FFFFFF&margin=0`;
 
   return (
-    <div className={`w-full flex ${compact ? "flex-col" : "flex-row"} bg-white border border-gray-200 rounded-lg overflow-hidden shadow-xs relative`}>
+    <div className={`w-full flex flex-row bg-white border border-gray-200 rounded-lg overflow-hidden shadow-xs relative`}>
       <div className="absolute left-0 top-0 w-1 h-full bg-[#4D1435]" />
 
       {/* Sharp QR code */}
-      <div className={`${compact ? "border-b" : "w-[86px] sm:w-[94px] border-r"} shrink-0 bg-gray-50 flex flex-col items-center justify-center p-2 border-gray-200`}>
+      <div className={`w-[86px] sm:w-[94px] border-r shrink-0 bg-gray-50 flex flex-col items-center justify-center p-2 border-gray-200`}>
         <img
           src={qrUrl}
           alt={`Scan to watch the video for milestone ${number}`}
@@ -90,11 +94,11 @@ function VideoCard({ number, video, compact }: { number: number; video: Mileston
       </div>
 
       {/* Content and action */}
-      <div className="flex-1 p-2.5 flex flex-col justify-center min-w-0">
+      <div className={`flex-1 ${compact ? "px-2.5 py-1.5" : "p-2.5"} flex flex-col justify-center min-w-0`}>
         <span className="text-[9px] font-extrabold uppercase tracking-wide text-[#4D1435]">
           Milestone {number}
         </span>
-        <h4 className="text-[12px] sm:text-[13px] font-bold text-gray-900 leading-snug mb-1 line-clamp-2">
+        <h4 className={`${compact ? "text-[11px] line-clamp-1" : "text-[12px] sm:text-[13px] line-clamp-2"} font-bold text-gray-900 leading-snug mb-1`}>
           {video.title}
         </h4>
 

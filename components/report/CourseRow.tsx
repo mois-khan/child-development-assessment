@@ -65,15 +65,14 @@ export function CourseRow({ stageId, childName }: CourseRowProps) {
   }
 
   return (
-    <div className="flex flex-col gap-5 items-center w-full mt-4 mb-2">
-      {courses.map(course => (
-        <CourseCard key={course.id} course={course} childName={childName} />
-      ))}
+    // The report recommends Course 1 of the phase, so only the first card is shown.
+    <div className="flex flex-col gap-5 items-center w-full mt-2 mb-2">
+      <CourseCard course={courses[0]} courseNumber={1} childName={childName} />
     </div>
   );
 }
 
-function CourseCard({ course, childName }: { course: CourseRecommendation; childName: string }) {
+function CourseCard({ course, courseNumber, childName }: { course: CourseRecommendation; courseNumber: number; childName: string }) {
   const stage = STAGE_BY_ID[course.stage_id];
   const courseUrl = course.redirect_url || "https://www.kaushalyageniuskid.com";
   const demoUrl = course.demo_url || `${DEMO_URL}?phase=${stage?.roman ?? ""}`;
@@ -101,7 +100,7 @@ function CourseCard({ course, childName }: { course: CourseRecommendation; child
         </div>
         
         <h4 className="text-xl font-black text-[#4D1435] leading-tight mb-2 uppercase tracking-wide">
-          {course.title}
+          {/\bcourse\b/i.test(course.title) ? course.title : `${course.title} – Course ${courseNumber}`}
         </h4>
         
         <p className="text-[13.5px] text-[#4D1435]/90 font-bold leading-relaxed max-w-lg mb-6 pr-4">
@@ -169,5 +168,5 @@ function FallbackCta({ stageId, childName }: { stageId: string; childName: strin
     created_at: "",
     updated_at: ""
   } as unknown as CourseRecommendation;
-  return <CourseCard course={mockCourse} childName={childName} />;
+  return <CourseCard course={mockCourse} courseNumber={1} childName={childName} />;
 }
