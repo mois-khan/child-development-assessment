@@ -8,6 +8,7 @@ import {
   type Brand,
   type BrandPatch,
 } from "@/lib/branding";
+import { BRAND_COLUMNS, fetchBrandBySlug } from "./school-brand-public";
 import type { Database, MembershipStatus, ParentPayment, SchoolStatus } from "@/lib/supabase/database.types";
 
 /**
@@ -16,20 +17,9 @@ import type { Database, MembershipStatus, ParentPayment, SchoolStatus } from "@/
  * guards, decide_membership()).
  */
 
-const BRAND_COLUMNS =
-  "school_id, slug, display_name, logo_path, coordinator_name, coordinator_phone, intro_talk_url";
-
 /** The public brand behind a school link, or null (unknown or suspended). */
 export async function getBrandBySlug(slug: string): Promise<Brand | null> {
-  const supabase = getSupabaseBrowserClient();
-  const { data, error } = await supabase
-    .from("school_brands")
-    .select(BRAND_COLUMNS)
-    .eq("slug", slug.toLowerCase())
-    .eq("is_active", true)
-    .maybeSingle();
-  if (error) throw new Error(`Failed to load school: ${error.message}`);
-  return data ? brandFromRow(data) : null;
+  return fetchBrandBySlug(getSupabaseBrowserClient(), slug);
 }
 
 async function brandForSchool(schoolId: string): Promise<Brand | null> {
