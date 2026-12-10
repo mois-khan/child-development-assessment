@@ -153,3 +153,58 @@ export function brandMarkFor(b: BrandSnapshot | null): BrandMark {
   const src = logoUrl(b.logoPath);
   return src ? { kind: "logo", src, alt: b.displayName } : { kind: "text", text: b.displayName };
 }
+
+// ─── validation shared by the school portal, admin UI and API ──────────────
+
+export interface BrandPatch {
+  slug?: string;
+  displayName?: string;
+  coordinatorName?: string;
+  coordinatorPhone?: string;
+  introTalkUrl?: string | null;
+}
+
+export type Result<T> = { ok: true; value: T } | { ok: false; error: string };
+
+const LIMITS = { displayName: 120, coordinatorName: 120, coordinatorPhone: 40, introTalkUrl: 500 } as const;
+
+/** Trim and check a brand edit; `introTalkUrl: ""` clears it. */
+export function validateBrandPatch(patch: BrandPatch): Result<BrandPatch> {
+  const out: BrandPatch = {};
+  if (patch.slug !== undefined) {
+    const slug = patch.slug.trim();
+    if (!isValidSlug(slug)) {
+      return { ok: false, error: "The link must be 3–40 lowercase letters, digits or hyphens, and not a reserved word." };
+    }
+    out.slug = slug;
+  }
+  for (const key of ["displayName", "coordinatorName", "coordinatorPhone"] as const) {
+    const v = patch[key];
+    if (v === undefined) continue;
+    const t = v.trim();
+    if (t.length > LIMITS[key]) return { ok: false, error: `${label(key)} is too long.` };
+    if (key === "displayName" && !t) return { ok: false, error: "School name can't be empty." };
+    out[key] = t;
+  }
+  if (patch.introTalkUrl !== undefined) {
+    const t = (patch.introTalkUrl ?? "").trim();
+    if (!t) out.introTalkUrl = null;
+    else if (t.length > LIMITS.introTalkUrl || !/^https:\/\/[^\s]+$/.test(t)) {
+      return { ok: false, error: "The intro talk link must be a full https:// address." };
+    } else out.introTalkUrl = t;
+  }
+  return { ok: true, value: out };
+}
+
+function label(key: "displayName" | "coordinatorName" | "coordinatorPhone"): string {
+  return { displayName: "School name", coordinatorName: "Coordinator name", coordinatorPhone: "Coordinator phone" }[key];
+}
+
+/** Mirrors the bucket limits so a bad file is refused before upload. */
+export function checkLogoFile(file: { type: string; size: number }): { ok: true; ext: LogoExt } | { ok: false; error: string } {
+  const ext = (LOGO_TYPES as Record<string, LogoExt | undefined>)[file.type];
+  if (!ext) return { ok: false, error: "Use an SVG, PNG, JPEG or WebP image." };
+  if (file.size <= 0) return { ok: false, error: "That file is empty." };
+  if (file.size > LOGO_MAX_BYTES) return { ok: false, error: "The logo must be 1 MB or smaller." };
+  return { ok: true, ext };
+}

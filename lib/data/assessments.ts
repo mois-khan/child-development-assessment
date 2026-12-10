@@ -1,3 +1,4 @@
+import { snapshotFromRow, type BrandSnapshot } from "@/lib/branding";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 import { BANK_VERSION } from "@/content/items";
 import type { Assessment, Child, DomainCode, ResponseValue } from "@/lib/types";
@@ -8,6 +9,8 @@ export interface StoredAssessment extends Assessment {
   shareToken?: string;
   /** Immutable PDF URL stored in Cloudflare R2. NULL means use dynamic render. */
   reportPdfUrl?: string | null;
+  /** School brand captured at creation (0037); null = KDSP report. */
+  brand?: BrandSnapshot | null;
 }
 
 
@@ -48,6 +51,7 @@ export async function createAssessment(
     details: data.details,
     bankVersion: data.bank_version,
     shareToken: (data as any).share_token,
+    brand: snapshotFromRow((data as any).brand),
     completedAt: data.completed_at ?? undefined
   };
 }
@@ -97,6 +101,7 @@ export async function getAssessment(id: string): Promise<StoredAssessment | null
     details: a.details,
     bankVersion: a.bank_version,
     shareToken: (a as any).share_token,
+    brand: snapshotFromRow((a as any).brand),
     completedAt: a.completed_at ?? undefined,
     // report_pdf_url is added in migration 0027; cast until Supabase types are regenerated
     reportPdfUrl: (a as any).report_pdf_url ?? null,
@@ -270,6 +275,7 @@ export async function assessmentsForChild(childId: string): Promise<StoredAssess
       details: a.details,
       bankVersion: a.bank_version,
       shareToken: (a as any).share_token,
+      brand: snapshotFromRow((a as any).brand),
       reportPdfUrl: (a as any).report_pdf_url ?? null,
       completedAt: a.completed_at ?? undefined
     };
@@ -328,6 +334,7 @@ export async function listAssessments(): Promise<StoredAssessment[]> {
       details: a.details,
       bankVersion: a.bank_version,
       shareToken: (a as any).share_token,
+      brand: snapshotFromRow((a as any).brand),
       reportPdfUrl: (a as any).report_pdf_url ?? null,
       completedAt: a.completed_at ?? undefined
     };

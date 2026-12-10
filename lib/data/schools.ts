@@ -1,3 +1,4 @@
+import type { ParentPayment, SchoolStatus } from "@/lib/supabase/database.types";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 
 /**
@@ -14,6 +15,13 @@ export interface AdminSchool {
   city: string;
   studentCount: number;
   createdAt: string;
+  /** Franchise fields (0037). */
+  slug: string;
+  status: SchoolStatus;
+  parentPayment: ParentPayment;
+  memberCount: number;
+  /** Assessments stamped to this school (own students + its parents) — for invoicing. */
+  assessmentCount: number;
 }
 
 /**
@@ -29,7 +37,7 @@ export async function listSchools(): Promise<AdminSchool[]> {
 
   const { data: schools, error: schoolsError } = await supabase
     .from("schools")
-    .select("id, school_name, contact_name, contact_phone, city, created_at")
+    .select("id, school_name, contact_name, contact_phone, city, created_at, status, parent_payment")
     .order("created_at", { ascending: false });
   if (schoolsError) throw new Error(`Failed to fetch schools: ${schoolsError.message}`);
   if (!schools || schools.length === 0) return [];
@@ -53,6 +61,20 @@ export async function listSchools(): Promise<AdminSchool[]> {
     countById.set(c.profile_id, (countById.get(c.profile_id) ?? 0) + 1);
   }
 
+  const [{ data: brands }, { data: members }, { data: stamped }] = await Promise.all([
+    supabase.from("school_brands").select("school_id, slug").in("school_id", ids),
+    supabase.from("school_memberships").select("school_id, status").in("school_id", ids),
+    supabase.from("assessments").select("school_id").in("school_id", ids),
+  ]);
+  const slugById = new Map((brands ?? []).map((b) => [b.school_id, b.slug as string]));
+  const tally = (rows: { school_id: string | null }[] | null) => {
+    const m = new Map<string, number>();
+    for (const r of rows ?? []) if (r.school_id) m.set(r.school_id, (m.get(r.school_id) ?? 0) + 1);
+    return m;
+  };
+  const memberCountById = tally((members ?? []).filter((m) => m.status !== "removed"));
+  const assessmentCountById = tally(stamped);
+
   return schools.map((s) => ({
     id: s.id,
     email: emailById.get(s.id) ?? "",
@@ -62,6 +84,11 @@ export async function listSchools(): Promise<AdminSchool[]> {
     city: s.city,
     studentCount: countById.get(s.id) ?? 0,
     createdAt: s.created_at,
+    slug: slugById.get(s.id) ?? "",
+    status: s.status,
+    parentPayment: s.parent_payment,
+    memberCount: memberCountById.get(s.id) ?? 0,
+    assessmentCount: assessmentCountById.get(s.id) ?? 0,
   }));
 }
 
@@ -135,6 +162,15 @@ export interface InviteSchoolInput {
   schoolName: string;
   contactName: string;
   contactPhone: string;
+  /** Empty → the server suggests one from the school name. */
+  slug?: string;
+  parentPayment?: ParentPayment;
+}
+
+export interface InviteSchoolResult {
+  slug: string;
+  /** false → the email didn't go out; the admin must share the password. */
+  emailed: boolean;
 }
 
 /**
@@ -145,7 +181,7 @@ export interface InviteSchoolInput {
  * it isn't sent anywhere by this call, so the caller is responsible for
  * handing it to the school.
  */
-export async function inviteSchool(input: InviteSchoolInput): Promise<void> {
+export async function inviteSchool(input: InviteSchoolInput): Promise<InviteSchoolResult> {
   const response = await fetch("/api/admin/invite-school", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -156,6 +192,8 @@ export async function inviteSchool(input: InviteSchoolInput): Promise<void> {
     const body = await response.json().catch(() => ({}));
     throw new Error(`Failed to invite school: ${body?.error ?? response.statusText}`);
   }
+  const body = await response.json();
+  return { slug: body.slug, emailed: !!body.emailed };
 }
 
 /**
