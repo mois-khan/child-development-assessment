@@ -5,6 +5,7 @@ import { useSearchParams } from "next/navigation";
 import { DOMAINS, DOMAIN_BY_CODE, INPUT_DOMAINS, OUTPUT_DOMAINS } from "@/content/domains";
 import { formatAge, formatExactAge, summariseAge } from "@/lib/age";
 import { PLATFORM_NAME, PLATFORM_SHORT, phaseLabel, reportName } from "@/lib/naming";
+import { claimDocumentTitle } from "@/lib/document-title";
 import { DISCLAIMER, disclaimerFor, milestoneSourceFor, domainNote, getReportGuide, headline, laggingRecommendation, medicalConsultationNote, milestoneOrderNote, nextSteps, summary, overallSummary, reportTitle, schoolRecommendation } from "@/lib/narrative";
 import { qrImageUrl } from "@/lib/qr";
 import { BrandMark } from "@/components/brand/BrandMark";
@@ -141,15 +142,11 @@ export function ReportDocument({
 
   useEffect(() => {
     if (!record || !result) return;
-    const previous = document.title;
     const stage = stageForAge(
       summariseAge(record.child.dob, record.assessedOn, record.child.gestationalWeeks)
         .assessedExact,
     );
-    document.title = reportName(record.child.name, stage, record.brand ?? null);
-    return () => {
-      document.title = previous;
-    };
+    return claimDocumentTitle(reportName(record.child.name, stage, record.brand ?? null));
   }, [record, result]);
 
   useEffect(() => {

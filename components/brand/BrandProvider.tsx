@@ -3,6 +3,7 @@
 import { createContext, useContext, useEffect, type ReactNode } from "react";
 import { useAuth } from "@/lib/auth/provider";
 import { SCHOOL_PORTAL_BRAND, screenBrand, type BrandSnapshot } from "@/lib/branding";
+import { setBrandTitle } from "@/lib/document-title";
 
 export { SCHOOL_PORTAL_BRAND };
 
@@ -50,7 +51,7 @@ export function useBrand(): BrandSnapshot | null {
 export function BrandTitle() {
   const brand = useBrand();
   useEffect(() => {
-    if (brand) document.title = brand.displayName;
+    if (brand) setBrandTitle(brand.displayName);
   }, [brand]);
   return null;
 }
