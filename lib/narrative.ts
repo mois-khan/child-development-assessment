@@ -3,6 +3,7 @@ import { STAGE_BY_ID } from "@/content/stages";
 import type { AssessmentResult, Child, DomainScore } from "./types";
 import { formatAge, formatExactAge } from "./age";
 import { getCmsText } from "./cms";
+import type { BrandSnapshot } from "./branding";
 import { laggingMilestones, needsMedicalConsultation, videoMilestones } from "./scoring";
 
 export function headline(result: AssessmentResult, child: Child): string {
@@ -256,11 +257,22 @@ export interface ReportGuide {
   legend: { grade: string; range: string }[];
 }
 
-/** Parent-facing "how to read this report" notes that make up page 2 (admin-editable). */
-export function getReportGuide(): ReportGuide {
+/**
+ * Parent-facing "how to read this report" notes that make up page 2
+ * (admin-editable). A school report gets its own title and point 5 and
+ * never names the programme.
+ */
+export function getReportGuide(brand: BrandSnapshot | null = null, childName = ""): ReportGuide {
+  const points = REPORT_GUIDE_POINTS.map((d, i) => getCmsText(`report_guide_${i + 1}`, d));
   return {
-    title: getCmsText("report_guide_title", REPORT_GUIDE_TITLE),
-    points: REPORT_GUIDE_POINTS.map((d, i) => getCmsText(`report_guide_${i + 1}`, d)),
+    title: brand
+      ? whiteLabel(getCmsText("report_guide_title_school", SCHOOL_GUIDE_TITLE), SCHOOL_GUIDE_TITLE)
+      : getCmsText("report_guide_title", REPORT_GUIDE_TITLE),
+    points: brand
+      ? points.map((p, i) =>
+          i === 4 ? guidePoint5(childName, brand)! : whiteLabel(p, whiteLabel(REPORT_GUIDE_POINTS[i], "")),
+        )
+      : points,
     legend: getCmsText("report_guide_legend", REPORT_GUIDE_LEGEND)
       .split("\n")
       .map((l) => l.trim())
@@ -285,6 +297,70 @@ export function getDisclaimer(): string {
   return getCmsText("report_disclaimer", DISCLAIMER);
 }
 
+// ─── school-branded reports (franchise white-label, 0037/0038) ─────────────
+
+/**
+ * Makes report text safe for a school-branded report: the report acronyms
+ * lose their K (KECCTRA → ECCTRA, KECCT → ECCT), and text that names the
+ * programme itself — which admins can type into any CMS block — is replaced
+ * by `fallback`.
+ */
+export function whiteLabel(text: string, fallback: string): string {
+  if (/kaushalya|kgkp|kdsp/i.test(text)) return fallback;
+  return text.replace(/\bKECCT/g, "ECCT");
+}
+
+const SCHOOL_GUIDE_TITLE = "UNDERSTANDING ECCT REPORT";
+const SCHOOL_TITLE = "{name}'S ECCTRACTION PLAN (PHASE {phase})";
+const SCHOOL_GUIDE_5 =
+  "While working to cover up the lag/s, the parents can join {name} in the age-appropriate class at any branch of {school} by contacting the Admissions Coordinator ({coordinator_phone}). Details are given on the last page of this report under the recommendation, where you can also scan the QR code to listen to the introductory talk about the school.";
+const SCHOOL_RECOMMENDATION =
+  "For further enhancement of {name}'s IQ and all-round growth, you may join {name} in the appropriate grade at {school}. Please contact the Admissions Coordinator on {coordinator_phone}, or scan the QR code to listen to the introductory talk about the school.";
+
+function fill(template: string, vars: Record<string, string>): string {
+  return Object.entries(vars).reduce((t, [k, v]) => t.replace(new RegExp(`{${k}}`, "g"), v), template);
+}
+
+function schoolVars(name: string, brand: BrandSnapshot): Record<string, string> {
+  return {
+    name,
+    school: brand.displayName,
+    // Never leave "()" in print when a school hasn't set its number yet.
+    coordinator_phone: brand.coordinatorPhone.trim() || "via the school office",
+  };
+}
+
+/** The report's running title (page 2 onwards). */
+export function reportTitle(name: string, phaseRoman: string, brand: BrandSnapshot | null): string {
+  if (!brand) return `${name}'S KAUSHALYA ECCTRACTION PLAN (PHASE ${phaseRoman})`;
+  const vars = { name, phase: phaseRoman };
+  return whiteLabel(getCmsText("report_title_school", SCHOOL_TITLE, vars), fill(SCHOOL_TITLE, vars));
+}
+
+/** Page 2, point 5 for a school report; null = keep the KDSP point. */
+export function guidePoint5(name: string, brand: BrandSnapshot | null): string | null {
+  if (!brand) return null;
+  const vars = schoolVars(name, brand);
+  return whiteLabel(getCmsText("report_guide_5_school", SCHOOL_GUIDE_5, vars), fill(SCHOOL_GUIDE_5, vars));
+}
+
+/** Last page, the paragraph that replaces the KGKP course recommendation. */
+export function schoolRecommendation(name: string, brand: BrandSnapshot): string {
+  const vars = schoolVars(name, brand);
+  return whiteLabel(
+    getCmsText("report_school_recommendation", SCHOOL_RECOMMENDATION, vars),
+    fill(SCHOOL_RECOMMENDATION, vars),
+  );
+}
+
+export function disclaimerFor(brand: BrandSnapshot | null): string {
+  return brand ? whiteLabel(getDisclaimer(), DISCLAIMER) : getDisclaimer();
+}
+
+export function milestoneSourceFor(brand: BrandSnapshot | null): string {
+  return brand ? whiteLabel(getMilestoneSource(), MILESTONE_SOURCE) : getMilestoneSource();
+}
+
 function capitalise(s: string): string {
   return s.charAt(0).toUpperCase() + s.slice(1);
 }
@@ -297,7 +373,7 @@ function months(n: number): string {
   return `${n} month${n === 1 ? "" : "s"}`;
 }
 
-export function overallSummary(result: AssessmentResult, child: Child): string {
+export function overallSummary(result: AssessmentResult, child: Child, brand: BrandSnapshot | null = null): string {
   const gradeText: Record<AssessmentResult["overallStatus"], string> = {
     "A++": "well beyond expectation",
     "A+": "beyond expectation",
@@ -311,9 +387,11 @@ export function overallSummary(result: AssessmentResult, child: Child): string {
 
   const defaultText = "The KECCTRA report indicates that {name} is developing {grade} for his/her age.";
   
-  return getCmsText("report_overall_summary", defaultText, {
+  const vars = {
     name: child.name,
     grade: gradeText[result.overallStatus],
     age: formatExactAge(result.assessedExactMonths)
-  });
+  };
+  const text = getCmsText("report_overall_summary", defaultText, vars);
+  return brand ? whiteLabel(text, whiteLabel(fill(defaultText, vars), "")) : text;
 }

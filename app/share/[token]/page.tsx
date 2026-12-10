@@ -4,6 +4,8 @@ import { use, useEffect, useState } from "react";
 import { ReportDocument } from "@/components/ReportDocument";
 import type { StoredAssessment } from "@/lib/store";
 import { Button, TopBar, Wordmark } from "@/components/ui";
+import { BrandMark } from "@/components/brand/BrandMark";
+import { BrandOverride } from "@/components/brand/BrandProvider";
 
 export default function PublicSharePage({
   params,
@@ -74,7 +76,9 @@ export default function PublicSharePage({
       <main className="flex min-h-screen flex-col bg-gray-100">
         <header className="no-print flex items-center justify-between border-b border-gray-200 bg-white px-6 py-3 shadow-sm">
           <div className="flex items-center gap-3">
-            <Wordmark height={32} className="h-7 w-auto" />
+            <BrandOverride brand={assessment.brand ?? null}>
+            <BrandMark height={28} />
+          </BrandOverride>
             <span className="hidden sm:inline-block rounded-full bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-700">
               Shared Pediatric Access
             </span>
@@ -123,7 +127,9 @@ export default function PublicSharePage({
     <div>
       <div className="no-print flex items-center justify-between border-b border-gray-200 bg-white px-6 py-2.5 shadow-sm">
         <div className="flex items-center gap-3">
-          <Wordmark height={30} className="h-6 w-auto" />
+          <BrandOverride brand={assessment.brand ?? null}>
+            <BrandMark height={26} />
+          </BrandOverride>
           <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-bold text-emerald-700">
             Pediatrician &amp; Family Access
           </span>

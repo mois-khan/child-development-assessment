@@ -1,3 +1,4 @@
+import { snapshotFromRow } from "@/lib/branding";
 import { NextResponse } from "next/server";
 import { getSupabaseServiceRoleClient } from "@/lib/supabase/server";
 import type { ResponseValue } from "@/lib/types";
@@ -62,6 +63,7 @@ export async function GET(
       bankVersion: a.bank_version,
       completedAt: a.completed_at ?? undefined,
       shareToken: a.share_token,
+      brand: snapshotFromRow((a as any).brand),
       reportPdfUrl: (a as any).report_pdf_url ?? null,
     };
 
