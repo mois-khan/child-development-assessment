@@ -63,7 +63,7 @@ as $$
     'schools','s','report','share','settings','dashboard','children',
     'assessment','parent','profile','start','assets','static','_next',
     'public','www','app','favicon-ico','robots-txt','sitemap-xml',
-    'manifest','sw','icons'
+    'manifest','sw','icons','images'
   ]);
 $$;
 
