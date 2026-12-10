@@ -13,6 +13,8 @@ import type { User } from "@supabase/supabase-js";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
 import type { AccountType } from "@/lib/supabase/database.types";
+import type { Brand } from "@/lib/branding";
+import { getMyBrand } from "@/lib/data/school-brand";
 
 /**
  * Who is signed in, app-wide.
@@ -37,6 +39,9 @@ export interface AccountProfile {
   createdAt: string;
   accountType: AccountType;
   school: { name: string; contactName: string; contactPhone: string; city: string } | null;
+  /** The franchise school this account lives under (own, or a member
+   *  parent's school); null = KDSP. See lib/data/school-brand.ts. */
+  brand: Brand | null;
 }
 
 interface AuthState {
@@ -65,6 +70,10 @@ export interface SignUpInput {
   phone: string;
   email: string;
   password: string;
+  /** Signing up through a school's link (school.<domain>/<slug>/join). */
+  schoolSlug?: string;
+  /** Where the confirmation email returns to (the school host for school parents). */
+  emailRedirectTo?: string;
 }
 
 const AuthContext = createContext<AuthState | null>(null);
@@ -109,6 +118,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
     }
 
+    // Branding never blocks sign-in: a failed lookup shows the KDSP chrome.
+    const brand = await getMyBrand(id, accountType).catch(() => null);
+
     setProfile({
       id: data.id as string,
       fullName: (data.full_name as string) ?? "",
@@ -117,6 +129,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       createdAt: data.created_at as string,
       accountType,
       school,
+      brand,
     });
   }, []);
 
@@ -151,7 +164,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
   }, [loadProfile]);
 
-  const signUp = useCallback(async ({ fullName, phone, email, password }: SignUpInput) => {
+  const signUp = useCallback(async ({ fullName, phone, email, password, schoolSlug, emailRedirectTo }: SignUpInput) => {
     const supabase = getSupabaseBrowserClient();
     const { error } = await supabase.auth.signUp({
       email,
@@ -159,7 +172,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       options: {
         // Read by the on_auth_user_created trigger, which creates the profile
         // and the lead. Names must match what the SQL looks for.
-        data: { full_name: fullName, phone },
+        // school_slug only chooses which school; the server decides what
+        // membership that grants (handle_new_user, 0037).
+        data: { full_name: fullName, phone, ...(schoolSlug ? { school_slug: schoolSlug } : {}) },
+        ...(emailRedirectTo ? { emailRedirectTo } : {}),
       },
     });
     return { error: error ? friendlyAuthError(error.message) : null };
