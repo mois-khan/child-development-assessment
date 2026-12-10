@@ -4,9 +4,23 @@ interface SendReportOptions {
   to: string | string[];
   childName: string;
   pdfBuffer: Buffer;
+  /** The school's display name for a school-branded report (white-label). */
+  schoolName?: string | null;
 }
 
-export async function sendReportEmail({ to, childName, pdfBuffer }: SendReportOptions) {
+/** "Name <email>" or a bare address → the sender; a school report is sent as the school. */
+export function reportEmailSender(fromEmailRaw: string, schoolName: string | null): { email: string; name: string } {
+  let email = fromEmailRaw;
+  let name = "Kaushalya Genius Kid Program";
+  const match = fromEmailRaw.match(/(.*?)\s*<([^>]+)>/);
+  if (match) {
+    name = match[1].trim().replace(/^"|"$/g, "");
+    email = match[2].trim();
+  }
+  return { email, name: schoolName?.trim() || name };
+}
+
+export async function sendReportEmail({ to, childName, pdfBuffer, schoolName = null }: SendReportOptions) {
   const apiKey = process.env.SENDGRID_API_KEY?.trim();
   const fromEmailRaw = process.env.SENDGRID_FROM_EMAIL?.trim();
 
@@ -23,15 +37,7 @@ export async function sendReportEmail({ to, childName, pdfBuffer }: SendReportOp
   // Set API key inside the function to ensure process.env is loaded
   sgMail.setApiKey(apiKey);
 
-  // Parse "Name <email@domain.com>" format
-  let fromEmail = fromEmailRaw;
-  let fromName = 'Kaushalya Genius Kid Program'; // Default
-  
-  const match = fromEmailRaw.match(/(.*?)\s*<([^>]+)>/);
-  if (match) {
-    fromName = match[1].trim().replace(/^"|"$/g, ''); // Extract name and remove quotes if any
-    fromEmail = match[2].trim();
-  }
+  const { email: fromEmail, name: fromName } = reportEmailSender(fromEmailRaw, schoolName);
 
   const msg = {
     to,

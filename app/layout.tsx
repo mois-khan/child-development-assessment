@@ -3,6 +3,10 @@ import { Inter, Poetsen_One } from "next/font/google";
 import "./globals.css";
 import { AuthProvider } from "@/lib/auth/provider";
 import { InstallPrompt } from "@/components/InstallPrompt";
+import { SchoolHostProvider } from "@/components/brand/BrandProvider";
+import { isSchoolHost } from "@/lib/school-host";
+import { WHITE_LABEL_METADATA } from "@/lib/school-host-metadata";
+import { headers } from "next/headers";
 
 /**
  * The KGKP brand's own two voices (see kgkpdesign.md).
@@ -26,7 +30,7 @@ const poetsen = Poetsen_One({
   display: "swap",
 });
 
-export const metadata: Metadata = {
+const KDSP_METADATA: Metadata = {
   title: "Kaushalya Developmental Screening Platform",
   description:
     "A ten-minute milestone assessment for children aged 0–6, across six areas of brain development, with a keepsake report and activities to do at home.",
@@ -44,22 +48,33 @@ export const metadata: Metadata = {
   },
 };
 
+async function onSchoolHost(): Promise<boolean> {
+  return isSchoolHost((await headers()).get("host"));
+}
+
+/** The school host is white-label: no KDSP title, manifest or icons there. */
+export async function generateMetadata(): Promise<Metadata> {
+  return (await onSchoolHost()) ? WHITE_LABEL_METADATA : KDSP_METADATA;
+}
+
 export const viewport: Viewport = {
   themeColor: "#4d1435",
 };
 
 import Script from "next/script";
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="en" data-scroll-behavior="smooth">
       <body className={`${inter.variable} ${poetsen.variable}`}>
-        <AuthProvider>
-          {children}
-          <InstallPrompt />
-        </AuthProvider>
+        <SchoolHostProvider onSchoolHost={await onSchoolHost()}>
+          <AuthProvider>
+            {children}
+            <InstallPrompt />
+          </AuthProvider>
+        </SchoolHostProvider>
         <Script src="https://checkout.razorpay.com/v1/checkout.js" strategy="afterInteractive" />
       </body>
     </html>

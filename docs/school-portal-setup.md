@@ -28,8 +28,11 @@ npx supabase db push
   Check the generated slugs in **Admin → Schools** and fix any you don't like
   *before* sharing links.
 - **0038** seeds the four school report texts (editable at `/admin/content`).
+- **0039** lets admins suspend a school and change its payment mode, makes
+  the pay page ask the database whether a child's assessment is free, and
+  keeps free (school-covered) assessments from using up paid ones.
 
-Deploy the code only after both are applied: the admin Schools page and the
+Deploy the code only after all three are applied: the admin Schools page and the
 sign-in flow read columns 0037 adds.
 
 `npm run test:db` runs the SQL tests for these migrations locally (no Docker
@@ -85,8 +88,13 @@ the password once, with a WhatsApp button, to share by hand.
   **Parents**; once approved, their assessments are free. Until then they can
   still pay for themselves.
 
+Switching an existing school to *school covers* moves the parents who joined
+while parents paid back to waiting: the school approves the ones it will pay
+for. The admin page asks before it does this.
+
 **Suspending** a school (Admin → Schools → the school → Status) locks it out
-and turns off its link; its parents' new reports are unbranded. Reports made
+of its portal (it sees a "paused" screen) and turns off its link; its parents'
+new reports are unbranded. Reports made
 earlier keep the branding they were created with.
 
 **Changing a slug** breaks every printed or shared link and QR code. The admin

@@ -146,7 +146,7 @@ export function ReportDocument({
       summariseAge(record.child.dob, record.assessedOn, record.child.gestationalWeeks)
         .assessedExact,
     );
-    document.title = reportName(record.child.name, stage);
+    document.title = reportName(record.child.name, stage, record.brand ?? null);
     return () => {
       document.title = previous;
     };

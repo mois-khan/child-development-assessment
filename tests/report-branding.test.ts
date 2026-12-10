@@ -1,13 +1,17 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 
+import { BRAIN_STAGES } from "@/content/stages";
 import type { BrandSnapshot } from "@/lib/branding";
+import { reportName } from "@/lib/naming";
+import type { AssessmentResult, Child } from "@/lib/types";
 import {
   DISCLAIMER,
   disclaimerFor,
   getReportGuide,
   guidePoint5,
   milestoneSourceFor,
+  overallSummary,
   reportTitle,
   schoolRecommendation,
   whiteLabel,
@@ -97,5 +101,34 @@ describe("whiteLabel", () => {
   });
   test("leaves neutral text alone", () => {
     assert.equal(whiteLabel("Milestones from Glenn Doman.", "x"), "Milestones from Glenn Doman.");
+  });
+});
+
+// Final review I8: a child may really be called Kaushalya. The guard must
+// judge the template, not the child's name, or the text comes out blank.
+describe("white-label guard and a child named Kaushalya", () => {
+  test("title keeps the name", () => {
+    assert.equal(reportTitle("KAUSHALYA", "IV", brand), "KAUSHALYA'S ECCTRACTION PLAN (PHASE IV)");
+  });
+  test("point 5 and recommendation keep the name", () => {
+    assert.match(guidePoint5("Kaushalya", brand) ?? "", /Kaushalya/);
+    assert.match(schoolRecommendation("Kaushalya", brand), /Kaushalya's IQ/);
+  });
+  test("overall summary is not blank", () => {
+    const result = { overallStatus: "A", assessedExactMonths: 24 } as AssessmentResult;
+    const text = overallSummary(result, { name: "Kaushalya" } as Child, brand);
+    assert.match(text, /Kaushalya is developing as expected/);
+    assert.doesNotMatch(text, /KECCT/);
+  });
+});
+
+// Final review I2: the tab title is the saved PDF's file name.
+describe("reportName", () => {
+  const stage = BRAIN_STAGES.find(s => s.roman === "IV")!;
+  test("KDSP report keeps its name", () => {
+    assert.equal(reportName("Anu", stage), "Anu KDSP-IV Report");
+  });
+  test("school report never says KDSP", () => {
+    assert.equal(reportName("Anu", stage, brand), "Anu ECCTR-IV Report");
   });
 });

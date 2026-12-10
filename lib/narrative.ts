@@ -321,6 +321,15 @@ function fill(template: string, vars: Record<string, string>): string {
   return Object.entries(vars).reduce((t, [k, v]) => t.replace(new RegExp(`{${k}}`, "g"), v), template);
 }
 
+/**
+ * CMS text for a school report. The guard judges the admin's template, before
+ * variables go in: a child may really be called Kaushalya, and that must not
+ * blank the text or discard the admin's wording.
+ */
+function schoolText(key: string, defaultTemplate: string, vars: Record<string, string>): string {
+  return fill(whiteLabel(getCmsText(key, defaultTemplate), whiteLabel(defaultTemplate, "")), vars);
+}
+
 function schoolVars(name: string, brand: BrandSnapshot): Record<string, string> {
   return {
     name,
@@ -334,23 +343,20 @@ function schoolVars(name: string, brand: BrandSnapshot): Record<string, string> 
 export function reportTitle(name: string, phaseRoman: string, brand: BrandSnapshot | null): string {
   if (!brand) return `${name}'S KAUSHALYA ECCTRACTION PLAN (PHASE ${phaseRoman})`;
   const vars = { name, phase: phaseRoman };
-  return whiteLabel(getCmsText("report_title_school", SCHOOL_TITLE, vars), fill(SCHOOL_TITLE, vars));
+  return schoolText("report_title_school", SCHOOL_TITLE, vars);
 }
 
 /** Page 2, point 5 for a school report; null = keep the KDSP point. */
 export function guidePoint5(name: string, brand: BrandSnapshot | null): string | null {
   if (!brand) return null;
   const vars = schoolVars(name, brand);
-  return whiteLabel(getCmsText("report_guide_5_school", SCHOOL_GUIDE_5, vars), fill(SCHOOL_GUIDE_5, vars));
+  return schoolText("report_guide_5_school", SCHOOL_GUIDE_5, vars);
 }
 
 /** Last page, the paragraph that replaces the KGKP course recommendation. */
 export function schoolRecommendation(name: string, brand: BrandSnapshot): string {
   const vars = schoolVars(name, brand);
-  return whiteLabel(
-    getCmsText("report_school_recommendation", SCHOOL_RECOMMENDATION, vars),
-    fill(SCHOOL_RECOMMENDATION, vars),
-  );
+  return schoolText("report_school_recommendation", SCHOOL_RECOMMENDATION, vars);
 }
 
 export function disclaimerFor(brand: BrandSnapshot | null): string {
@@ -392,6 +398,7 @@ export function overallSummary(result: AssessmentResult, child: Child, brand: Br
     grade: gradeText[result.overallStatus],
     age: formatExactAge(result.assessedExactMonths)
   };
-  const text = getCmsText("report_overall_summary", defaultText, vars);
-  return brand ? whiteLabel(text, whiteLabel(fill(defaultText, vars), "")) : text;
+  return brand
+    ? schoolText("report_overall_summary", defaultText, vars)
+    : getCmsText("report_overall_summary", defaultText, vars);
 }

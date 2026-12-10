@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
-import { memberActions, summariseMembers } from "@/lib/school-members";
+import { memberActions, schoolLocked, summariseMembers } from "@/lib/school-members";
 
 describe("memberActions", () => {
   test("a pending parent can be approved only when the school covers payment", () => {
@@ -23,4 +23,12 @@ describe("summariseMembers", () => {
       { pending: 1, approved: 2, removed: 1 },
     );
   });
+});
+
+// Final review I7: a suspended school is locked out of its portal.
+test("schoolLocked: only a suspended school account", () => {
+  assert.equal(schoolLocked({ accountType: "school", school: { status: "suspended" } }), true);
+  assert.equal(schoolLocked({ accountType: "school", school: { status: "active" } }), false);
+  assert.equal(schoolLocked({ accountType: "parent", school: null }), false);
+  assert.equal(schoolLocked(null), false);
 });

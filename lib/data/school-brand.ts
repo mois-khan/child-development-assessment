@@ -150,12 +150,19 @@ export async function adminGetBrand(schoolId: string): Promise<(Brand & { isActi
 
 export async function setSchoolStatus(schoolId: string, status: SchoolStatus): Promise<void> {
   const supabase = getSupabaseBrowserClient();
-  const { error } = await supabase.from("schools").update({ status }).eq("id", schoolId);
+  // .select() so an update RLS silently filters out (0 rows) is an error, not a no-op.
+  const { data, error } = await supabase.from("schools").update({ status }).eq("id", schoolId).select("id");
   if (error) throw new Error(`Failed to update school status: ${error.message}`);
+  if (!data?.length) throw new Error("Failed to update school status: not permitted or school not found.");
 }
 
 export async function setParentPayment(schoolId: string, parentPayment: ParentPayment): Promise<void> {
   const supabase = getSupabaseBrowserClient();
-  const { error } = await supabase.from("schools").update({ parent_payment: parentPayment }).eq("id", schoolId);
+  const { data, error } = await supabase
+    .from("schools")
+    .update({ parent_payment: parentPayment })
+    .eq("id", schoolId)
+    .select("id");
   if (error) throw new Error(`Failed to update payment mode: ${error.message}`);
+  if (!data?.length) throw new Error("Failed to update payment mode: not permitted or school not found.");
 }

@@ -117,6 +117,7 @@ schools (+ status active|suspended, parent_payment parent_pays|school_covers, in
 school_brands (school_id PK, slug unique, is_active, display_name, logo_path, coordinator_name, coordinator_phone, intro_talk_url)
 school_memberships (profile_id PK, school_id, status pending|approved|removed, decided_at, decided_by)
 assessments (+ school_id, brand jsonb)   -- brand snapshot stamped on insert, never changed
+assessments (+ covered_by_school)        -- 0039: set by the payment gate; free assessments never use a paid credit
 ```
 
 **RLS Notes:**
@@ -131,6 +132,8 @@ assessments (+ school_id, brand jsonb)   -- brand snapshot stamped on insert, ne
   sign-up's `school_slug` and decided only through `decide_membership()`.
 - `assessments.brand` is set by the `stamp_assessment_school` trigger on insert and kept on update —
   that snapshot is what makes a school report immutable (§2.6). Never write it from the app.
+- Payment (0039): `assessment_access(child_id)` → `covered | credit | pay` is the one answer the pay page uses,
+  the same rule the insert gate applies. Never count payments against assessments in the app.
 - Tests for these rules: `npm run test:db` (PGlite; `supabase/tests/*.test.sql`).
 
 ---
@@ -169,7 +172,7 @@ assessments (+ school_id, brand jsonb)   -- brand snapshot stamped on insert, ne
 5. **Apply migration 0033**: seeds the page-2 parent guide (`report_guide_title`, `report_guide_1`..`5`, `report_guide_legend`); the report falls back to the same default text until then
 6. **Apply migration 0034**: adds the `domain_note_{domain}_a_minus_minus` blocks and updates the guide's page number
 7. **Apply migration 0035**: seeds the two video-section notes (the report falls back to the same default text until then)
-7a. **Apply migrations 0037 + 0038 BEFORE deploying the franchise portal**: the admin Schools page and the
+7a. **Apply migrations 0037, 0038 + 0039 BEFORE deploying the franchise portal**: the admin Schools page and the
     auth provider read the new columns. Then follow `docs/school-portal-setup.md` (DNS, Vercel, env, auth redirect URLs).
 8. **OR run**: `SUPABASE_SERVICE_ROLE_KEY=<key> node seed_cms.js` to seed CMS blocks directly
 9. After seeding, edit block content in admin at `/admin/content`

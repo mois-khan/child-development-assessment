@@ -264,6 +264,8 @@ export interface Database {
           // Stamped by trigger at insert (0037); never client-writable.
           school_id: string | null;
           brand: BrandSnapshotRow | null;
+          // Set by the payment gate (0039): free assessments never use a paid credit.
+          covered_by_school: boolean;
         };
         Insert: {
           child_id: string;
@@ -658,6 +660,11 @@ export interface Database {
       decide_membership: {
         Args: { p_profile_id: string; p_status: "approved" | "removed" };
         Returns: undefined;
+      };
+      /** 0039: 'covered' (free), 'credit' (a paid payment is unused) or 'pay'. */
+      assessment_access: {
+        Args: { p_child_id: string };
+        Returns: "covered" | "credit" | "pay";
       };
       my_school_members: {
         Args: Record<never, never>;

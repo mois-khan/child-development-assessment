@@ -22,3 +22,10 @@ export function summariseMembers(members: { status: MembershipStatus }[]): Recor
   for (const m of members) out[m.status] += 1;
   return out;
 }
+
+/** A suspended school may not use its portal (it sees a locked screen). */
+export function schoolLocked(
+  account: { accountType: string; school: { status: string } | null } | null,
+): boolean {
+  return account?.accountType === "school" && account.school?.status === "suspended";
+}

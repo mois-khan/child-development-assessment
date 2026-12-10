@@ -208,3 +208,27 @@ export function checkLogoFile(file: { type: string; size: number }): { ok: true;
   if (file.size > LOGO_MAX_BYTES) return { ok: false, error: "The logo must be 1 MB or smaller." };
   return { ok: true, ext };
 }
+
+/** Neutral mark for school-host screens when no school is known. */
+export const SCHOOL_PORTAL_BRAND: BrandSnapshot = {
+  displayName: "School Portal",
+  logoPath: null,
+  coordinatorName: "",
+  coordinatorPhone: "",
+  introTalkUrl: null,
+};
+
+/**
+ * Which brand a screen is in. `override` is undefined when the page sets
+ * none (null = an explicit KDSP override). The school host is white-label
+ * whoever is signed in — and while no one is loaded yet — so KDSP (null) is
+ * a fallback only on the main host.
+ */
+export function screenBrand(input: {
+  override: BrandSnapshot | null | undefined;
+  profileBrand: BrandSnapshot | null | undefined;
+  onSchoolHost: boolean;
+}): BrandSnapshot | null {
+  if (input.override !== undefined) return input.override;
+  return input.profileBrand ?? (input.onSchoolHost ? SCHOOL_PORTAL_BRAND : null);
+}

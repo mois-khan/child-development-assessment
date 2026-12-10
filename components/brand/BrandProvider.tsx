@@ -2,7 +2,9 @@
 
 import { createContext, useContext, useEffect, type ReactNode } from "react";
 import { useAuth } from "@/lib/auth/provider";
-import type { BrandSnapshot } from "@/lib/branding";
+import { SCHOOL_PORTAL_BRAND, screenBrand, type BrandSnapshot } from "@/lib/branding";
+
+export { SCHOOL_PORTAL_BRAND };
 
 /**
  * Which brand this screen is in.
@@ -19,14 +21,12 @@ type OverrideValue = BrandSnapshot | null | typeof OVERRIDE_NONE;
 
 const BrandContext = createContext<OverrideValue>(OVERRIDE_NONE);
 
-/** Neutral mark for school-host screens before a school is known. */
-export const SCHOOL_PORTAL_BRAND: BrandSnapshot = {
-  displayName: "School Portal",
-  logoPath: null,
-  coordinatorName: "",
-  coordinatorPhone: "",
-  introTalkUrl: null,
-};
+/** Set once by the root layout from the request's host (server-side). */
+const SchoolHostContext = createContext(false);
+
+export function SchoolHostProvider({ onSchoolHost, children }: { onSchoolHost: boolean; children: ReactNode }) {
+  return <SchoolHostContext.Provider value={onSchoolHost}>{children}</SchoolHostContext.Provider>;
+}
 
 export function BrandOverride({ brand, children }: { brand: BrandSnapshot | null; children: ReactNode }) {
   return <BrandContext.Provider value={brand}>{children}</BrandContext.Provider>;
@@ -34,8 +34,13 @@ export function BrandOverride({ brand, children }: { brand: BrandSnapshot | null
 
 export function useBrand(): BrandSnapshot | null {
   const override = useContext(BrandContext);
+  const onSchoolHost = useContext(SchoolHostContext);
   const { profile } = useAuth();
-  return override === OVERRIDE_NONE ? (profile?.brand ?? null) : override;
+  return screenBrand({
+    override: override === OVERRIDE_NONE ? undefined : override,
+    profileBrand: profile?.brand,
+    onSchoolHost,
+  });
 }
 
 /**

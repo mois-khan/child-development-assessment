@@ -340,3 +340,18 @@ reset role;
 do $$ begin
   assert exists (select 1 from public.school_brands where slug = 'vip-new'), 'admin should change a slug';
 end $$;
+
+-- ─── admin actions run as an authenticated admin, through RLS (review C1) ──
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000a1","role":"authenticated"}', false);
+set role authenticated;
+update public.schools set parent_payment = 'school_covers' where id = '00000000-0000-0000-0000-0000000000b1';
+update public.schools set status = 'suspended' where id = '00000000-0000-0000-0000-0000000000b2';
+reset role;
+do $$ begin
+  assert (select parent_payment from public.schools where id = '00000000-0000-0000-0000-0000000000b1') = 'school_covers',
+    'an admin must be able to change a school''s payment mode';
+  assert (select status from public.schools where id = '00000000-0000-0000-0000-0000000000b2') = 'suspended',
+    'an admin must be able to suspend a school';
+  assert not (select is_active from public.school_brands where school_id = '00000000-0000-0000-0000-0000000000b2'),
+    'suspending must turn the school''s link off';
+end $$;

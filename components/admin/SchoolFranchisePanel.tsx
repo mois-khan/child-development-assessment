@@ -209,7 +209,18 @@ export function SchoolFranchisePanel({
                   name={`payment-${school.id}`}
                   checked={school.parentPayment === value}
                   disabled={busy !== null}
-                  onChange={() => run("payment", () => setParentPayment(school.id, value))}
+                  onChange={() => {
+                    // 0039 moves parents who joined while parents paid back to
+                    // "pending": the school then approves the ones it will pay for.
+                    if (
+                      value === "school_covers" &&
+                      school.memberCount > 0 &&
+                      !window.confirm(
+                        `The school will pay for parents it approves. The ${school.memberCount} parent(s) who joined while parents paid will wait for the school's approval. Continue?`,
+                      )
+                    ) return;
+                    run("payment", () => setParentPayment(school.id, value));
+                  }}
                 />
                 {label}
               </label>
