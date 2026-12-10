@@ -7,6 +7,7 @@ import { getSchoolDetail, type AdminSchoolDetail } from "@/lib/data/schools";
 import { exportSchoolRoster } from "@/lib/export/schools-xlsx";
 import { completedMonths, formatAge } from "@/lib/age";
 import { Avatar, Badge, Button, Card, IconChevronRight, IconDownload, InlineBanner, useBanner } from "@/components/ui";
+import { SchoolFranchisePanel } from "@/components/admin/SchoolFranchisePanel";
 
 export default function SchoolDetailPage() {
   const params = useParams<{ id: string }>();
@@ -16,10 +17,13 @@ export default function SchoolDetailPage() {
   const [school, setSchool] = useState<AdminSchoolDetail | null | undefined>(undefined);
   const [downloading, setDownloading] = useState(false);
 
-  useEffect(() => {
+  const reload = () =>
     getSchoolDetail(params.id)
       .then(setSchool)
       .catch((err: any) => banner.showError("Failed to load school: " + err.message));
+
+  useEffect(() => {
+    reload();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [params.id]);
 
@@ -86,6 +90,9 @@ export default function SchoolDetailPage() {
         </div>
       </div>
 
+      <SchoolFranchisePanel school={school} onChanged={reload} onError={(m) => banner.showError(m)} />
+
+      <h2 className="pt-2 text-lg font-bold">Students the school added</h2>
       {school.students.length === 0 ? (
         <Card className="!p-8 text-center">
           <p className="text-sm text-ink-3">This school hasn&rsquo;t added any students yet.</p>

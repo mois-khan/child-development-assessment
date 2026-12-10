@@ -110,6 +110,11 @@ export async function exportAllSchools(schools: AdminSchool[]): Promise<void> {
     { header: "Contact Phone", key: "phone", width: 16 },
     { header: "Login Email", key: "email", width: 28 },
     { header: "Students", key: "count", width: 12 },
+    { header: "Link", key: "slug", width: 20 },
+    { header: "Status", key: "status", width: 12 },
+    { header: "Parent Payment", key: "payment", width: 16 },
+    { header: "Parents", key: "members", width: 10 },
+    { header: "Reports (school-branded)", key: "assessments", width: 22 },
   ];
   for (const s of schools) {
     summary.addRow({
@@ -119,6 +124,11 @@ export async function exportAllSchools(schools: AdminSchool[]): Promise<void> {
       phone: s.contactPhone || "—",
       email: s.email,
       count: s.studentCount,
+      slug: s.slug ? `/${s.slug}` : "—",
+      status: s.status === "suspended" ? "Suspended" : "Active",
+      payment: s.parentPayment === "school_covers" ? "School covers" : "Parents pay",
+      members: s.memberCount,
+      assessments: s.assessmentCount,
     });
   }
   const header = summary.getRow(1);
@@ -128,7 +138,7 @@ export async function exportAllSchools(schools: AdminSchool[]): Promise<void> {
   });
   header.height = 20;
   summary.views = [{ state: "frozen", ySplit: 1 }];
-  summary.autoFilter = { from: "A1", to: "F1" };
+  summary.autoFilter = { from: "A1", to: `${String.fromCharCode(64 + summary.columns.length)}1` };
 
   const usedNames = new Set<string>(["summary"]);
   for (const school of details) {
