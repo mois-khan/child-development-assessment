@@ -12,7 +12,7 @@ import {
 import type { User } from "@supabase/supabase-js";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
-import type { AccountType } from "@/lib/supabase/database.types";
+import type { AccountType, ParentPayment, SchoolStatus } from "@/lib/supabase/database.types";
 import type { Brand } from "@/lib/branding";
 import { getMyBrand } from "@/lib/data/school-brand";
 
@@ -38,7 +38,14 @@ export interface AccountProfile {
   email: string;
   createdAt: string;
   accountType: AccountType;
-  school: { name: string; contactName: string; contactPhone: string; city: string } | null;
+  school: {
+    name: string;
+    contactName: string;
+    contactPhone: string;
+    city: string;
+    status: SchoolStatus;
+    parentPayment: ParentPayment;
+  } | null;
   /** The franchise school this account lives under (own, or a member
    *  parent's school); null = KDSP. See lib/data/school-brand.ts. */
   brand: Brand | null;
@@ -105,7 +112,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (accountType === "school") {
       const { data: schoolRow } = await supabase
         .from("schools")
-        .select("school_name, contact_name, contact_phone, city")
+        .select("school_name, contact_name, contact_phone, city, status, parent_payment")
         .eq("id", id)
         .maybeSingle();
       if (schoolRow) {
@@ -114,6 +121,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           contactName: schoolRow.contact_name,
           contactPhone: schoolRow.contact_phone,
           city: schoolRow.city ?? "",
+          status: schoolRow.status,
+          parentPayment: schoolRow.parent_payment,
         };
       }
     }

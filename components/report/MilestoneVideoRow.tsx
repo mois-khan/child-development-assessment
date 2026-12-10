@@ -6,6 +6,7 @@ import type { MilestoneBox } from "@/lib/scoring";
 import type { MilestoneVideo } from "@/lib/types/recommendations";
 import { getMilestoneVideos } from "@/lib/data/milestone-videos";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
+import { qrImageUrl } from "@/lib/qr";
 
 interface MilestoneVideoRowProps {
   /** Milestones to show a video for, lowest first (see videoMilestones()). */
@@ -74,7 +75,7 @@ export function MilestoneVideoRow({ milestones, domain }: MilestoneVideoRowProps
 }
 
 function VideoCard({ number, video, compact }: { number: number; video: MilestoneVideo; compact: boolean }) {
-  const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=${encodeURIComponent(video.redirect_url)}&color=000000&bgcolor=FFFFFF&margin=0`;
+  const qrUrl = qrImageUrl(video.redirect_url);
 
   return (
     <div className={`w-full flex flex-row bg-white border border-gray-200 rounded-lg overflow-hidden shadow-xs relative`}>

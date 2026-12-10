@@ -31,6 +31,7 @@ import {
   TopBar,
   statusColor,
 } from "@/components/ui";
+import { SchoolTabs } from "@/components/school/SchoolTabs";
 
 /* ── what this page is ───────────────────────────────────────────────────────
  * A school's home. Same job as /dashboard, different owner: instead of one
@@ -161,6 +162,7 @@ export default function SchoolDashboardPage() {
       />
 
       <main className="pb-4">
+        <SchoolTabs />
         {/* ══ greeting ═════════════════════════════════════════════════════ */}
         <Shell width="wide">
           <div

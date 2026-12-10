@@ -293,6 +293,17 @@ do $$ begin
     'removed member''s new assessment must be unbranded';
 end $$;
 
+-- ─── a school can restore a removed parent (the portal's Restore button) ──
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000b1","role":"authenticated"}', false);
+set role authenticated;
+select public.decide_membership('00000000-0000-0000-0000-0000000000c1', 'approved');
+reset role;
+do $$ begin
+  assert (select status from public.school_memberships
+           where profile_id = '00000000-0000-0000-0000-0000000000c1') = 'approved',
+    'a removed parent must be restorable by their school';
+end $$;
+
 -- ─── logo storage ──────────────────────────────────────────────────────────
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000b1","role":"authenticated"}', false);
 set role authenticated;
