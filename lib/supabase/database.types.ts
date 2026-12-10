@@ -45,6 +45,17 @@ export type MilestoneVideoDomain =
 export type ItemBankKind = "yesno" | "choice" | "count" | "percent" | "text";
 export type ItemBankSource = "ACE" | "AUTHORED";
 export type AccountType = "parent" | "school";
+export type SchoolStatus = "active" | "suspended";
+export type ParentPayment = "parent_pays" | "school_covers";
+export type MembershipStatus = "pending" | "approved" | "removed";
+/** assessments.brand as stored (snake_case); see lib/branding.ts snapshotFromRow. */
+export interface BrandSnapshotRow {
+  display_name: string;
+  logo_path: string | null;
+  coordinator_name: string;
+  coordinator_phone: string;
+  intro_talk_url: string | null;
+}
 /** Which business a row belongs to. Mirrors public.account_channel() in
  *  0016 — a family that came through the sales funnel, or a student on a
  *  school roster that never entered it. */
@@ -92,6 +103,10 @@ export interface Database {
           contact_phone: string;
           address: string;
           city: string;
+          status: SchoolStatus;
+          parent_payment: ParentPayment;
+          invited_at: string | null;
+          invited_by: string | null;
           created_at: string;
           updated_at: string;
         };
@@ -102,6 +117,10 @@ export interface Database {
           contact_phone?: string;
           address?: string;
           city?: string;
+          status?: SchoolStatus;
+          parent_payment?: ParentPayment;
+          invited_at?: string | null;
+          invited_by?: string | null;
         };
         Update: {
           school_name?: string;
@@ -109,7 +128,58 @@ export interface Database {
           contact_phone?: string;
           address?: string;
           city?: string;
+          // Admin-only (guarded by trigger in 0037)
+          status?: SchoolStatus;
+          parent_payment?: ParentPayment;
         };
+        Relationships: [];
+      };
+      school_brands: {
+        Row: {
+          school_id: string;
+          slug: string;
+          is_active: boolean;
+          display_name: string;
+          logo_path: string | null;
+          coordinator_name: string;
+          coordinator_phone: string;
+          intro_talk_url: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          school_id: string;
+          slug: string;
+          is_active?: boolean;
+          display_name: string;
+          logo_path?: string | null;
+          coordinator_name?: string;
+          coordinator_phone?: string;
+          intro_talk_url?: string | null;
+        };
+        Update: {
+          // slug is admin-only (guarded by trigger in 0037)
+          slug?: string;
+          display_name?: string;
+          logo_path?: string | null;
+          coordinator_name?: string;
+          coordinator_phone?: string;
+          intro_talk_url?: string | null;
+        };
+        Relationships: [];
+      };
+      school_memberships: {
+        Row: {
+          profile_id: string;
+          school_id: string;
+          status: MembershipStatus;
+          created_at: string;
+          decided_at: string | null;
+          decided_by: string | null;
+        };
+        // Written only by handle_new_user() / decide_membership().
+        Insert: never;
+        Update: never;
         Relationships: [];
       };
       leads: {
@@ -191,6 +261,9 @@ export interface Database {
           share_token: string;
           created_at: string;
           completed_at: string | null;
+          // Stamped by trigger at insert (0037); never client-writable.
+          school_id: string | null;
+          brand: BrandSnapshotRow | null;
         };
         Insert: {
           child_id: string;
@@ -582,6 +655,23 @@ export interface Database {
       has_page_access: { Args: { page: string }; Returns: boolean };
       can_read_analytics: { Args: Record<never, never>; Returns: boolean };
       account_channel: { Args: { p_profile_id: string }; Returns: Channel };
+      decide_membership: {
+        Args: { p_profile_id: string; p_status: "approved" | "removed" };
+        Returns: undefined;
+      };
+      my_school_members: {
+        Args: Record<never, never>;
+        Returns: {
+          profile_id: string;
+          full_name: string;
+          email: string;
+          phone: string;
+          status: MembershipStatus;
+          joined_at: string;
+          children_count: number;
+          completed_assessments: number;
+        }[];
+      };
     };
     Enums: Record<never, never>;
     CompositeTypes: Record<never, never>;
