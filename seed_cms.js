@@ -112,6 +112,14 @@ async function run() {
     ['report_guide_5', 'While working to cover up the lag/s, the parents can join the child in the relevant Kaushalya Genius Kid Program course by scanning the QR code on the last page of this report under the recommendation. The course begins with a 7 days free demo.', 'Parent guide point 5 (page 2).'],
   ];
   for (const [id, content, description] of guideDefaults) blocks.push({ id, description, content });
+  // School-branded report copy (migration 0038). Variables: {name}, {phase}, {school}, {coordinator_phone}.
+  const schoolDefaults = [
+    ['report_title_school', "{name}'S ECCTRACTION PLAN (PHASE {phase})", 'Page 1 heading on a school-branded report. Variables: {name}, {phase}.'],
+    ['report_guide_title_school', 'UNDERSTANDING ECCT REPORT', 'Heading of the parent guide on page 2 of a school-branded report.'],
+    ['report_guide_5_school', 'While working to cover up the lag/s, the parents can join {name} in the age-appropriate class at any branch of {school} by contacting the Admissions Coordinator ({coordinator_phone}). Details are given on the last page of this report under the recommendation, where you can also scan the QR code to listen to the introductory talk about the school.', 'Parent guide point 5 (page 2) on a school-branded report. Variables: {name}, {school}, {coordinator_phone}.'],
+    ['report_school_recommendation', "For further enhancement of {name}'s IQ and all-round growth, you may join {name} in the appropriate grade at {school}. Please contact the Admissions Coordinator on {coordinator_phone}, or scan the QR code to listen to the introductory talk about the school.", 'Replaces the course paragraph under Recommendation (last page) on a school-branded report. Variables: {name}, {school}, {coordinator_phone}.'],
+  ];
+  for (const [id, content, description] of schoolDefaults) blocks.push({ id, description, content });
   blocks.push({
     id: 'report_medical_consultation',
     description: "Shown under a competence graded Very weak or lower. Variables: {name}, {domain}.",
@@ -123,7 +131,7 @@ async function run() {
     content: "First cover the lag of milestone {lower}, then move on to cover the lag of milestone {higher}.",
   });
 
-  console.log(Seeding ${blocks.length} CMS blocks...`);
+  console.log(`Seeding ${blocks.length} CMS blocks...`);
 
   for (const block of blocks) {
     const { error } = await supabase
