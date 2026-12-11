@@ -1,4 +1,5 @@
 import { snapshotFromRow } from "@/lib/branding";
+import { resolveReportContact } from "@/lib/report-contact";
 import { NextResponse } from "next/server";
 import { getSupabaseServiceRoleClient } from "@/lib/supabase/server";
 import type { ResponseValue } from "@/lib/types";
@@ -44,6 +45,17 @@ export async function GET(
 
     const child = Array.isArray(a.children) ? a.children[0] : a.children;
 
+    // Page 1 prints the parent's (or the guardian's) mobile and email.
+    const { data: owner } = await serviceClient
+      .from("profiles")
+      .select("account_type, phone, email")
+      .eq("id", child.profile_id)
+      .maybeSingle();
+    const contact = resolveReportContact(
+      owner ? { accountType: owner.account_type, phone: owner.phone ?? "", email: owner.email ?? "" } : null,
+      { parentPhone: child.parent_phone ?? undefined, parentEmail: child.parent_email ?? undefined },
+    );
+
     const storedAssessment = {
       id: a.id,
       child: {
@@ -55,7 +67,9 @@ export async function GET(
         city: child.city ?? undefined,
         parentName: child.parent_name ?? undefined,
         photoUrl: child.photo_url ?? undefined,
+        reference: child.reference ?? undefined,
       },
+      contact,
       assessedOn: a.assessed_on,
       stagesByDomain: a.stages_by_domain,
       responses,

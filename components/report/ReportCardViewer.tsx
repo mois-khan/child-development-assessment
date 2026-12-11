@@ -4,7 +4,7 @@ import { DOMAIN_BY_CODE } from "@/content/domains";
 import { STAGE_BY_ID } from "@/content/stages";
 import { medicalConsultationNote, milestoneOrderNote, overallSummary } from "@/lib/narrative";
 import type { BrandSnapshot } from "@/lib/branding";
-import { STATUSES, videoMilestones } from "@/lib/scoring";
+import { STATUSES, scoreDisplay, videoMilestones } from "@/lib/scoring";
 import type { AssessmentResult, BrainStage, Child, DomainScore } from "@/lib/types";
 import { MilestoneVideoRow } from "@/components/report/MilestoneVideoRow";
 import { formatExactAge } from "@/lib/age";
@@ -81,8 +81,8 @@ export function ReportCardViewer({
               const domain = DOMAIN_BY_CODE[score.domain];
               const stage = STAGE_BY_ID[score.achievedStage];
               const tone = TONE_STYLES[toneFor(score)];
-              const percent = Math.round(score.percent * 100);
-              return <article key={score.domain} className={`rounded-2xl border p-3 sm:p-4 ${tone.card}`}><div className="flex items-start justify-between gap-2"><div className="min-w-0"><p className="truncate text-sm font-extrabold text-slate-950">{domain.short}</p><p className="mt-0.5 truncate text-[11px] font-semibold text-slate-500">Phase {stage?.roman ?? startStage.roman}</p></div><span className={`shrink-0 rounded-lg px-1.5 py-1 text-[11px] font-black ${tone.badge}`}>{STATUSES[score.status].code.replace(/-/g, "−")}</span></div><div className="mt-4 flex items-end justify-between gap-2"><p className="text-2xl font-black leading-none text-slate-950">{percent}%</p><span className="inline-flex items-center gap-1 text-[10px] font-bold text-slate-600"><span className={`size-1.5 rounded-full ${tone.dot}`} />{tone.label}</span></div></article>;
+              const shown = scoreDisplay(score.percent * 100);
+              return <article key={score.domain} className={`rounded-2xl border p-3 sm:p-4 ${tone.card}`}><div className="flex items-start justify-between gap-2"><div className="min-w-0"><p className="truncate text-sm font-extrabold text-slate-950">{domain.short}</p><p className="mt-0.5 truncate text-[11px] font-semibold text-slate-500">Phase {stage?.roman ?? startStage.roman}</p></div>{!shown.excellent && <span className={`shrink-0 rounded-lg px-1.5 py-1 text-[11px] font-black ${tone.badge}`}>{shown.grade.replace(/-/g, "−")}</span>}</div><div className="mt-4 flex items-end justify-between gap-2"><p className={`${shown.excellent ? "text-xl" : "text-2xl"} font-black leading-none text-slate-950`}>{shown.excellent ? shown.grade : shown.percent}</p><span className="inline-flex items-center gap-1 text-[10px] font-bold text-slate-600"><span className={`size-1.5 rounded-full ${tone.dot}`} />{tone.label}</span></div></article>;
             })}
           </div>
 

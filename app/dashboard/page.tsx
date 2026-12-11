@@ -8,7 +8,7 @@ import { KdspOnly } from "@/components/brand/BrandMark";
 import { useAuth } from "@/lib/auth/provider";
 import { itemBankReady, primeItemBank } from "@/lib/item-bank";
 import { phaseLabel } from "@/lib/naming";
-import { STATUSES, scoreAssessment } from "@/lib/scoring";
+import { STATUSES, scoreAssessment, scoreDisplay } from "@/lib/scoring";
 import { stageForAge } from "@/lib/stage";
 import { listAssessments, listChildren, type SavedChild, type StoredAssessment } from "@/lib/store";
 import type { AssessmentResult, DomainCode } from "@/lib/types";
@@ -223,6 +223,7 @@ export default function DashboardPage() {
                     day: "numeric",
                     month: "long",
                   })}
+                  {profile?.accountType === "parent" && profile.brand ? ` · ${profile.brand.displayName}` : ""}
                 </p>
                 <h1 className="mt-2 text-white">
                   {greeting}, {firstName}.
@@ -588,9 +589,10 @@ function ChildDashCard({ summary, delay }: { summary: ChildSummary; delay: numbe
                 } as React.CSSProperties
               }
             >
-              {STATUSES[latest.result.overallStatus].code}
-              {" · "}
-              {Math.round(latest.result.overallDq ?? 0)}%
+              {(() => {
+                const shown = scoreDisplay(latest.result.overallDq ?? 0);
+                return shown.excellent ? shown.grade : `${shown.grade} · ${shown.percent}`;
+              })()}
             </span>
           ) : inProgress ? (
             <Badge tone="sun">In progress</Badge>

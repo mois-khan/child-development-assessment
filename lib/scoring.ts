@@ -169,6 +169,32 @@ export function statusFromPercent(exactPercent: number): StatusCode {
   return "severely_weak";
 }
 
+/** Above this rounded percentage the report says "Excellent" instead of a grade and a figure. */
+export const EXCELLENT_ABOVE_PERCENT = 140;
+
+export interface ScoreDisplay {
+  /** What is printed as the grade: "A+", "Very weak"… or "Excellent". */
+  grade: string;
+  /** The percentage as printed ("107%"), or "" when the grade says it all. */
+  percent: string;
+  excellent: boolean;
+}
+
+/**
+ * How a score is shown to a parent. The grade underneath is still A++ (the
+ * narrative and CMS notes key off it), but past 140% a figure like "207%"
+ * reads as a mistake, so the report just says "Excellent" (client, 11 Dec).
+ */
+export function scoreDisplay(exactPercent: number): ScoreDisplay {
+  const rounded = Math.round(exactPercent);
+  if (rounded > EXCELLENT_ABOVE_PERCENT) return { grade: "Excellent", percent: "", excellent: true };
+  return {
+    grade: STATUSES[statusFromPercent(exactPercent)].code,
+    percent: `${rounded}%`,
+    excellent: false,
+  };
+}
+
 /* ────────────────────────────────────────────────────────────────────────────
  * Reading one cell of the chart
  * ──────────────────────────────────────────────────────────────────────────*/

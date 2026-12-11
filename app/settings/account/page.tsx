@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useAuth } from "@/lib/auth/provider";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 import { SignOutConfirmDialog } from "@/components/SignOutConfirmDialog";
+import { BrandingForm } from "@/components/school/BrandingForm";
 import {
   Button,
   Card,
@@ -332,9 +333,19 @@ export default function AccountSettingsPage() {
               color="var(--sec-language)"
             />
             <DetailTile label="Member since" value={joinedDate} icon={<IconCalendar size={17} />} color="var(--sun-500)" />
+            {profile?.brand && (
+              <DetailTile label="Your school" value={profile.brand.displayName} icon={<IconSchool size={17} />} color="var(--brand-500)" />
+            )}
           </div>
         )}
       </Card>
+
+      {isSchool && profile?.brand && (
+        <section aria-labelledby="school-branding" className="space-y-4">
+          <h2 id="school-branding">School branding</h2>
+          <BrandingForm />
+        </section>
+      )}
 
       <Card variant="clay" className="!p-5">
         <button

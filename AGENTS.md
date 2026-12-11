@@ -60,6 +60,7 @@ components/ReportDocument.tsx      → renders the 6-page A4 PDF
 - **Below the line** = up to 1 month, the share of that space which is filled (4 Dec 2026); from 2.5 months, 100 − 20 per missed box (6 Dec 2026); blended by age in between. Nothing achieved = 0%; never negative. The blend awaits client confirmation.
 - **Formula** = `measureAgainstAgeLine()` + `combineLinePercent()` in `lib/scoring.ts`.
 - **Grade thresholds** (the parent guide's scale, 8 Dec 2026): graded on the rounded percentage; boundaries belong to the weaker tier — A++ > 120%, A+ > 100–120%, A = 100%, A- > 80% and < 100%, A- - > 60–80%, Very weak > 40–60%, Extremely weak > 20–40%, Severely weak 0–20%.
+- **Display above 140%** (11 Dec): a rounded percentage above 140 prints the word "Excellent" instead of the grade and figure — always through `scoreDisplay()`, never by printing `STATUSES[...].code` and `Math.round(percent)` directly.
 - **Overall grade** = the arithmetic average of the six competence percentages.
 - **Precision** = retain partial-box decimals for the overall average; round only when grading or displaying a percentage. See `docs/grading/grading_logic.md` for the full approved contract.
 
@@ -118,6 +119,9 @@ school_brands (school_id PK, slug unique, is_active, display_name, logo_path, co
 school_memberships (profile_id PK, school_id, status pending|approved|removed, decided_at, decided_by)
 assessments (+ school_id, brand jsonb)   -- brand snapshot stamped on insert, never changed
 assessments (+ covered_by_school)        -- 0039: set by the payment gate; free assessments never use a paid credit
+children (+ reference)                   -- 0040: free text, printed on report page 1
+-- 0040: a school SELECTs assessments where school_id = its id (plus that child and answers) via
+--       school_owns_assessment()/school_owns_child(); report_contact(assessment) gives page 1's mobile/email.
 ```
 
 **RLS Notes:**
@@ -172,6 +176,7 @@ assessments (+ covered_by_school)        -- 0039: set by the payment gate; free 
 5. **Apply migration 0033**: seeds the page-2 parent guide (`report_guide_title`, `report_guide_1`..`5`, `report_guide_legend`); the report falls back to the same default text until then
 6. **Apply migration 0034**: adds the `domain_note_{domain}_a_minus_minus` blocks and updates the guide's page number
 7. **Apply migration 0035**: seeds the two video-section notes (the report falls back to the same default text until then)
+7a0. **Apply migration 0040**: `children.reference`, school read access to its own parents' reports, `report_contact()`, and the legend's "Excellent" line. The new code needs it.
 7a. **Apply migrations 0037, 0038 + 0039 BEFORE deploying the franchise portal**: the admin Schools page and the
     auth provider read the new columns. Then follow `docs/school-portal-setup.md` (DNS, Vercel, env, auth redirect URLs).
 8. **OR run**: `SUPABASE_SERVICE_ROLE_KEY=<key> node seed_cms.js` to seed CMS blocks directly
@@ -201,6 +206,7 @@ assessments (+ covered_by_school)        -- 0039: set by the payment gate; free 
 
 ### 5.3 Report Rules
 - The report is **6 pages** of A4 (210mm × 297mm, `height: 297mm`). Never change the page count without design approval.
+- Every page carries a "Page n of 6" footer (`A4Page pageNumber`). Page 1 lists Reference, Mobile Number and Email ID (`resolveReportContact()`: parent's own, or the guardian's for a school-owned child).
 - Page 1: Cover + Profile · Page 2: Overall Spectrum Chart with the parent guide below it · Pages 3-5: Per-Competence (2 per page; the chart stretches to the milestone video cards) · Page 6: Overall result + recommended course + Disclaimer
 - The **red dashed age line** must use `stageForAge(age.assessedMonths)` to find which row to draw on.
 - The **spectrum chart shading** must be proportional to `score.percent` for the partial (current) phase — NOT hardcoded to 50%.

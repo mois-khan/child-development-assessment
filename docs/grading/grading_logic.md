@@ -90,6 +90,12 @@ boundary values belong to the weaker tier.
 | 21% to 40% | Extremely weak | Extremely weak |
 | 0% to 20% | Severely weak | Severely weak |
 
+**Display above 140% (client, 11 Dec).** Scores whose rounded percentage is above
+140% are printed as the word **Excellent**, with no grade letter and no
+percentage (`scoreDisplay()` in `lib/scoring.ts`). Underneath the status is still
+`A++`, so narrative and CMS notes are unchanged; 120–140% still prints `A++` and
+its figure. The parent guide's legend gains the line `Excellent|above 140%`.
+
 The parent guide's legend stops at "A- -"; the three weak tiers below 60% are
 unchanged from the earlier agreement.
 

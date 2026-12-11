@@ -22,6 +22,7 @@ import {
 import {
   MIN_AGE_FOR_DQ,
   PASS_THRESHOLD,
+  scoreDisplay,
   achievedStageFor,
   combineLinePercent,
   laggingMilestones,
@@ -691,5 +692,23 @@ describe("milestone videos", () => {
       .sort((a, b) => a - b);
     assert.deepEqual(laggingMilestones(result), shown);
     assert.equal(shown.length, 12);
+  });
+});
+
+describe("scoreDisplay: above 140% the report says Excellent", () => {
+  test("keeps the grade and the percentage up to and including 140%", () => {
+    assert.deepEqual(scoreDisplay(107), { grade: "A+", percent: "107%", excellent: false });
+    assert.deepEqual(scoreDisplay(135.3), { grade: "A++", percent: "135%", excellent: false });
+    // graded on the rounded figure, boundary belongs to the weaker tier
+    assert.deepEqual(scoreDisplay(140.4), { grade: "A++", percent: "140%", excellent: false });
+  });
+
+  test("replaces grade and percentage with Excellent above 140%", () => {
+    assert.deepEqual(scoreDisplay(140.5), { grade: "Excellent", percent: "", excellent: true });
+    assert.deepEqual(scoreDisplay(207), { grade: "Excellent", percent: "", excellent: true });
+  });
+
+  test("low scores are untouched", () => {
+    assert.deepEqual(scoreDisplay(0), { grade: "Severely weak", percent: "0%", excellent: false });
   });
 });

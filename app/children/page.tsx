@@ -394,6 +394,7 @@ function NewChildForm({
   const [guardianName, setGuardianName] = useState("");
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
+  const [reference, setReference] = useState("");
   const [gender, setGender] = useState<Gender | "">("");
   const [photoUrl, setPhotoUrl] = useState<string | undefined>();
   const [dobTouched, setDobTouched] = useState(false);
@@ -467,6 +468,7 @@ function NewChildForm({
     setGuardianName("");
     setEmail("");
     setPhone("");
+    setReference("");
     setGender("");
     setPhotoUrl(undefined);
     setDobTouched(false);
@@ -485,6 +487,7 @@ function NewChildForm({
       parentName: isSchool ? guardianName.trim() || undefined : undefined,
       parentPhone: isSchool ? phone.trim() || undefined : undefined,
       parentEmail: email.trim() || undefined,
+      reference: reference.trim() || undefined,
     });
     if (isSchool) {
       setAdded((prev) => [...prev, child]);
@@ -612,6 +615,22 @@ function NewChildForm({
               })}
             </div>
           </fieldset>
+
+          <div>
+            <label className="label" htmlFor="childReference">
+              Reference <span className="font-normal text-ink-3">(optional)</span>
+            </label>
+            <input
+              id="childReference"
+              className="field"
+              value={reference}
+              onChange={(e) => setReference(e.target.value)}
+              maxLength={120}
+              placeholder="Admission number, referred by…"
+              autoComplete="off"
+            />
+            <p className="hint">Printed on the first page of the report.</p>
+          </div>
 
           {isSchool ? (
             // A school's own login is one account for the whole roster, so

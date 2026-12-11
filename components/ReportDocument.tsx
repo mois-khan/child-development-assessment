@@ -10,7 +10,7 @@ import { DISCLAIMER, disclaimerFor, milestoneSourceFor, domainNote, getReportGui
 import { qrImageUrl } from "@/lib/qr";
 import { BrandMark } from "@/components/brand/BrandMark";
 import { BrandOverride } from "@/components/brand/BrandProvider";
-import { STATUS_SEVERITY, STATUSES, scoreAssessment, videoMilestones } from "@/lib/scoring";
+import { STATUS_SEVERITY, STATUSES, scoreAssessment, scoreDisplay, videoMilestones } from "@/lib/scoring";
 import { itemBankReady, primeItemBank } from "@/lib/item-bank";
 import { primeCmsBank, cmsReady } from "@/lib/cms";
 import { stageForAge, stageProgressForAge } from "@/lib/stage";
@@ -42,21 +42,31 @@ const STAGE_COLORS: Record<string, string> = {
   s7b: "#A855F7",
 };
 
+/** The report is always six A4 pages (AGENTS.md §5.3); the footer counts against it. */
+const REPORT_PAGE_COUNT = 6;
+
 const A4Page = ({
   children,
   className = "",
   isFirstPage = false,
   isLastPage = false,
+  pageNumber,
+  pageCount = REPORT_PAGE_COUNT,
 }: {
   children: React.ReactNode;
   className?: string;
   isFirstPage?: boolean;
   isLastPage?: boolean;
+  pageNumber: number;
+  pageCount?: number;
 }) => (
   <div
     className={`a4-page ${isFirstPage ? "a4-page-first" : ""} ${isLastPage ? "a4-page-last" : ""} w-full max-w-[210mm] mx-auto bg-white sm:my-8 sm:shadow-lg print:m-0 print:shadow-none relative overflow-hidden text-black flex flex-col p-4 sm:p-[10mm] print:p-[8mm] border border-gray-200 print:border-none min-h-screen sm:min-h-[296mm] h-auto ${className}`}
   >
     {children}
+    <div className="mt-auto pt-2 text-center text-[10px] font-semibold tracking-wide text-gray-500 print:text-[9px]">
+      Page {pageNumber} of {pageCount}
+    </div>
   </div>
 );
 
@@ -170,7 +180,9 @@ export function ReportDocument({
   const brand = record.brand ?? null;
   const age = summariseAge(child.dob, record.assessedOn, child.gestationalWeeks);
   const startStage = stageForAge(age.assessedExact);
-  
+  const overallShown = scoreDisplay(result.overallDq ?? 0);
+  const contact = record.contact ?? { phone: child.parentPhone ?? "", email: child.parentEmail ?? "" };
+
   const formatDate = (d: string) => {
     if (!d) return "-";
     return new Date(d).toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" });
@@ -385,7 +397,7 @@ export function ReportDocument({
         )}
 
         {/* Page 1: Cover */}
-        <A4Page isFirstPage>
+        <A4Page isFirstPage pageNumber={1}>
           <div className="text-center mt-2 sm:mt-4 mb-3 sm:mb-4 flex justify-center">
              {brand ? <BrandMark height={90} /> : <Wordmark height={140} className="h-[45px] sm:h-[100px] print:h-[90px] w-auto" />}
           </div>
@@ -409,13 +421,16 @@ export function ReportDocument({
                <div className="flex border-b border-gray-300 pb-1.5 print:pb-1.5"><span className="font-bold w-32 sm:w-48 print:w-48 text-[#4D1435] shrink-0">Gender:</span> <span className="font-medium capitalize text-gray-800">{child.gender === 'boy' ? 'Male' : child.gender === 'girl' ? 'Female' : child.gender}</span></div>
                <div className="flex border-b border-gray-300 pb-1.5 print:pb-1.5"><span className="font-bold w-32 sm:w-48 print:w-48 text-[#4D1435] shrink-0">School/Clinic/Parent:</span> <span className="font-medium text-gray-800">{child.parentName || "-"}</span></div>
                <div className="flex border-b border-gray-300 pb-1.5 print:pb-1.5"><span className="font-bold w-32 sm:w-48 print:w-48 text-[#4D1435] shrink-0">Assessment Date:</span> <span className="font-medium text-gray-800">{formatDate(record.assessedOn)}</span></div>
+               <div className="flex border-b border-gray-300 pb-1.5 print:pb-1.5"><span className="font-bold w-32 sm:w-48 print:w-48 text-[#4D1435] shrink-0">Reference:</span> <span className="font-medium text-gray-800">{child.reference || "-"}</span></div>
+               <div className="flex border-b border-gray-300 pb-1.5 print:pb-1.5"><span className="font-bold w-32 sm:w-48 print:w-48 text-[#4D1435] shrink-0">Mobile Number:</span> <span className="font-medium text-gray-800">{contact.phone || "-"}</span></div>
+               <div className="flex border-b border-gray-300 pb-1.5 print:pb-1.5"><span className="font-bold w-32 sm:w-48 print:w-48 text-[#4D1435] shrink-0">Email ID:</span> <span className="font-medium text-gray-800 break-all">{contact.email || "-"}</span></div>
                <div className="flex border-b border-gray-300 pb-1.5 print:pb-1.5"><span className="font-bold w-32 sm:w-48 print:w-48 text-[#4D1435] shrink-0">Assessment Tool:</span> <span className="font-medium text-gray-800">{brand ? "ECCTR" : "KECCTR"} (Phase {startStage.roman})</span></div>
             </div>
           </div>
         </A4Page>
 
         {/* Page 2: How to read this report (CMS-editable guide) below the overall spectrum */}
-        <A4Page>
+        <A4Page pageNumber={2}>
           <div className="border-b-[2px] border-[#4D1435] pb-2 mb-4">
                <h2 className="text-[8px] sm:text-[12px] print:text-[12px] font-extrabold uppercase text-[#4D1435] tracking-tight">
                  {reportTitle(child.name, startStage.roman, brand)}
@@ -428,8 +443,8 @@ export function ReportDocument({
                </div>
                <div className="flex-shrink-0">
                 <div className="flex flex-col items-center justify-center min-w-[80px] sm:min-w-[100px] px-3 py-1.5 sm:px-4 sm:py-2.5 rounded-xl border-[3px] border-[#4D1435] bg-[#4D1435] text-white shadow-md">
-                  <span className="text-xl sm:text-2xl font-black tracking-tight leading-none">{STATUSES[result.overallStatus].code}</span>
-                  <span className="text-xs sm:text-xs font-bold mt-0.5 opacity-80">{Math.round(result.overallDq ?? 0)}%</span>
+                  <span className={`${overallShown.excellent ? "text-base sm:text-lg" : "text-xl sm:text-2xl"} font-black tracking-tight leading-none`}>{overallShown.grade}</span>
+                  {!overallShown.excellent && <span className="text-xs sm:text-xs font-bold mt-0.5 opacity-80">{overallShown.percent}</span>}
                 </div>
              </div>
           </div>
@@ -519,10 +534,11 @@ export function ReportDocument({
                  </div>
                  {[...inputDomainCodes, ...outputDomainCodes].map((c, i, all) => {
                    const score = result.domainScores.find(d => d.domain === c)!;
+                   const shown = scoreDisplay(score.percent * 100);
                    return (
                      <div key={c} className={`flex-1 flex flex-col items-center justify-center py-1.5 ${i !== all.length - 1 ? 'border-r border-gray-300' : ''}`}>
-                       <span className="text-[11px] font-black text-[#4D1435] leading-none">{Math.round(score.percent * 100)}%</span>
-                       <span className="text-[8px] font-bold text-[#1D1D1B] mt-0.5 leading-none">{STATUSES[score.status].code}</span>
+                       <span className="text-[11px] font-black text-[#4D1435] leading-none">{shown.excellent ? shown.grade : shown.percent}</span>
+                       {!shown.excellent && <span className="text-[8px] font-bold text-[#1D1D1B] mt-0.5 leading-none">{shown.grade}</span>}
                      </div>
                    )
                  })}
@@ -571,7 +587,7 @@ export function ReportDocument({
            }
 
            return pages.map((pair, pIdx) => (
-             <A4Page key={pIdx}>
+             <A4Page key={pIdx} pageNumber={3 + pIdx}>
                <div className="flex-1 flex flex-col justify-between gap-3">
                  {pair.map((score) => {
                    const domain = DOMAIN_BY_CODE[score.domain];
@@ -585,8 +601,15 @@ export function ReportDocument({
                                <span className="truncate">{domain.name}</span>
                              </h2>
                               <div className="flex flex-col items-center justify-center min-w-[55px] sm:min-w-[70px] px-2.5 py-1 rounded-lg border-[2px] sm:border-[3px] border-[#4D1435] bg-[#4D1435] text-white shadow-md shrink-0">
-                              <span className="text-[15px] sm:text-[18px] font-black tracking-tight leading-none">{STATUSES[score.status].code.replace(/-/g, '\u2212')}</span>
-                              <span className="text-[8px] sm:text-[10px] font-bold mt-0.5 opacity-80">{Math.round(score.percent * 100)}%</span>
+                              {(() => {
+                                const shown = scoreDisplay(score.percent * 100);
+                                return (
+                                  <>
+                                    <span className={`${shown.excellent ? "text-[11px] sm:text-[13px]" : "text-[15px] sm:text-[18px]"} font-black tracking-tight leading-none`}>{shown.grade.replace(/-/g, '\u2212')}</span>
+                                    {!shown.excellent && <span className="text-[8px] sm:text-[10px] font-bold mt-0.5 opacity-80">{shown.percent}</span>}
+                                  </>
+                                );
+                              })()}
                             </div>
                           </div>
 
@@ -665,12 +688,12 @@ export function ReportDocument({
         })()}
 
         {/* Page 6: Overall result, course and disclaimer */}
-        <A4Page isLastPage>
+        <A4Page isLastPage pageNumber={REPORT_PAGE_COUNT}>
            <div className="border-b-[3px] border-[#4D1435] pb-4 mb-8 flex flex-row justify-between items-center gap-4">
              <h2 className="text-[1.15rem] sm:text-2xl font-extrabold uppercase text-[#4D1435] tracking-wide">OVERALL RESULT:</h2>
                <div className="flex flex-col items-center justify-center min-w-[80px] sm:min-w-[140px] px-4 sm:px-8 py-2 sm:py-4 rounded-xl sm:rounded-2xl border-[3px] sm:border-[5px] border-[#4D1435] bg-[#4D1435] text-white shadow-xl shrink-0">
-               <span className="text-3xl sm:text-5xl font-black tracking-tight leading-none">{STATUSES[result.overallStatus].code}</span>
-               <span className="text-xs sm:text-lg font-bold mt-1 sm:mt-1.5 opacity-80">{Math.round(result.overallDq ?? 0)}%</span>
+               <span className={`${overallShown.excellent ? "text-2xl sm:text-4xl" : "text-3xl sm:text-5xl"} font-black tracking-tight leading-none`}>{overallShown.grade}</span>
+               {!overallShown.excellent && <span className="text-xs sm:text-lg font-bold mt-1 sm:mt-1.5 opacity-80">{overallShown.percent}</span>}
              </div>
            </div>
 

@@ -7,10 +7,9 @@ import { Shell } from "@/components/ui";
 const TABS = [
   { href: "/school", label: "Students" },
   { href: "/school/parents", label: "Parents" },
-  { href: "/school/branding", label: "Branding" },
 ] as const;
 
-/** The school portal's three sections. */
+/** The school portal's sections. */
 export function SchoolTabs() {
   const path = usePathname();
   return (
