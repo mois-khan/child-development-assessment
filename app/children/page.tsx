@@ -731,7 +731,7 @@ function NewChildForm({
         </Button>
         {isSchool && added.length > 0 && (
           <Button type="button" variant="secondary" onClick={onCancel} iconLeft={<IconCheck size={16} />}>
-            Done — back to roster
+            Done — back to students
           </Button>
         )}
         {onCancel && (!isSchool || added.length === 0) && (

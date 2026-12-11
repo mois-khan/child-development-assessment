@@ -1779,3 +1779,15 @@ summary::marker {
 *::-webkit-scrollbar {
   display: none; /* Chromium/WebKit */
 }
+
+
+/* The report summary reads in the plain body font, not the chunky display
+   face the rest of the app uses for headings — it is a document, not a poster. */
+.calm-type, .calm-type h1, .calm-type h2, .calm-type h3 {
+  font-family: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  letter-spacing: 0;
+  text-wrap: pretty;
+}
+.calm-type h1 { font-size: 1.375rem; font-weight: 600; line-height: 1.3; }
+.calm-type h2 { font-size: 0.9375rem; font-weight: 600; line-height: 1.4; }
+@media (min-width: 640px) { .calm-type h1 { font-size: 1.5rem; } }

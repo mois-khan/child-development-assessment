@@ -140,7 +140,7 @@ export default function SchoolsPage() {
       if (!detail) throw new Error("School not found.");
       await exportSchoolRoster(detail);
     } catch (err: any) {
-      banner.showError("Failed to download roster: " + err.message);
+      banner.showError("Failed to download students: " + err.message);
     } finally {
       setDownloadingId(null);
     }
@@ -151,7 +151,7 @@ export default function SchoolsPage() {
     try {
       await exportAllSchools(schools);
     } catch (err: any) {
-      banner.showError("Failed to download rosters: " + err.message);
+      banner.showError("Failed to download students: " + err.message);
     } finally {
       setDownloadingAll(false);
     }
@@ -301,7 +301,7 @@ export default function SchoolsPage() {
                         <div className="flex items-center justify-end gap-1">
                           <button
                             type="button"
-                            title="Download this school's roster"
+                            title="Download this school's students"
                             onClick={(e) => {
                               e.stopPropagation();
                               handleDownload(s);

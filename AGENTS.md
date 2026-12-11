@@ -283,6 +283,7 @@ app/admin/(protected)/milestone-videos/page.tsx → Video recommendation CMS
 supabase/migrations/      → ALL schema changes (append only, never edit)
 supabase/tests/           → SQL tests run by `npm run test:db` (PGlite + Supabase stubs in tests/harness)
 
+lib/origin.ts             → originOf(): school_added | school_link | direct — the profile tag (components/OriginTag.tsx), never on a report
 lib/branding.ts           → brand types, slug rules (RESERVED_SLUGS mirrors SQL), validation, logo paths (whiteLabel() is in lib/narrative.ts)
 lib/school-host.ts        → school host detection, rewrites (/ → /school-portal, /<slug> → /s/<slug>), redirects
 lib/data/school-brand.ts  → brand + membership calls (getMyBrand, updateMyBrand, uploadLogo, decideMember, admin*)

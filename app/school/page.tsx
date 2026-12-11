@@ -32,6 +32,8 @@ import {
   statusColor,
 } from "@/components/ui";
 import { SchoolTabs } from "@/components/school/SchoolTabs";
+import { OriginTag } from "@/components/OriginTag";
+import { originOf, type Origin } from "@/lib/origin";
 
 /* ── what this page is ───────────────────────────────────────────────────────
  * A school's home. Same job as /dashboard, different owner: instead of one
@@ -213,7 +215,7 @@ export default function SchoolDashboardPage() {
                       variant="sun"
                       iconRight={<IconArrowRight size={17} />}
                     >
-                      {totals.students === 0 ? "Add your first student" : "Manage roster"}
+                      {totals.students === 0 ? "Add your first student" : "Manage students"}
                     </ButtonLink>
                     <Link
                       href="/children"
@@ -275,7 +277,7 @@ export default function SchoolDashboardPage() {
         <Section size="sm">
           <Shell width="wide">
             <div className="flex items-center justify-between gap-4">
-              <h2 className="!text-xl">Roster</h2>
+              <h2 className="!text-xl">Students</h2>
               {!loading && summaries.length > 0 && (
                 <Badge tone="neutral">
                   {summaries.length} {summaries.length === 1 ? "student" : "students"}
@@ -309,7 +311,17 @@ export default function SchoolDashboardPage() {
               ) : (
                 <div className="space-y-3">
                   {summaries.map((s) => (
-                    <StudentRow key={s.child.id} summary={s} />
+                    <StudentRow
+                      key={s.child.id}
+                      summary={s}
+                      origin={originOf({
+                        ownerId: s.child.profile_id,
+                        schoolId: profile?.id,
+                        // A school can only read a child it did not add through a parent
+                        // who joined via its link (0040), so anything not its own is one.
+                        ownerIsMember: s.child.profile_id !== profile?.id,
+                      })}
+                    />
                   ))}
                 </div>
               )}
@@ -362,12 +374,12 @@ function StatTile({
   );
 }
 
-function StudentRow({ summary }: { summary: StudentSummary }) {
+function StudentRow({ summary, origin }: { summary: StudentSummary; origin: Origin }) {
   const { child, ageMonths, phase, completedCount, inProgress, latest } = summary;
   const status: StatusCode | null = latest?.result.overallStatus ?? null;
 
   return (
-    <Card variant="clay" className="flex items-center gap-4 !p-4 sm:!p-5">
+    <Card variant="clay" className="flex flex-wrap items-center gap-x-4 gap-y-3 !p-4 sm:flex-nowrap sm:!p-5">
       <span
         aria-hidden="true"
         className="hidden h-12 w-1.5 shrink-0 rounded-full sm:block"
@@ -375,10 +387,11 @@ function StudentRow({ summary }: { summary: StudentSummary }) {
       />
       <Avatar name={child.name} photoUrl={child.photoUrl} size={50} ring />
 
-      <div className="min-w-0 flex-1">
-        <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-          <p className="truncate text-base font-extrabold text-ink">{child.name}</p>
+      <div className="min-w-0 flex-1 basis-[11rem]">
+        <p className="truncate text-base font-bold text-ink">{child.name}</p>
+        <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1">
           <Badge tone="accent">{phaseLabel(phase)}</Badge>
+          <OriginTag origin={origin} />
         </div>
         <p className="text-sm font-semibold text-ink-3">
           {formatAge(ageMonths)}
@@ -386,7 +399,7 @@ function StudentRow({ summary }: { summary: StudentSummary }) {
         </p>
       </div>
 
-      <div className="shrink-0">
+      <div className="w-full shrink-0 sm:w-auto [&>a]:w-full sm:[&>a]:w-auto">
         {inProgress ? (
           <ButtonLink href={`/assessment/${inProgress.id}`} size="sm" iconLeft={<IconBolt size={15} />}>
             Resume

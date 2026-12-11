@@ -3,6 +3,8 @@
 import { use, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { EditChildDialog } from "@/components/EditChildDialog";
+import { OriginTag } from "@/components/OriginTag";
+import { originOf } from "@/lib/origin";
 import { useAuth } from "@/lib/auth/provider";
 import { DOMAIN_BY_CODE } from "@/content/domains";
 import { stageForAge } from "@/lib/stage";
@@ -158,43 +160,45 @@ export default function ChildProfilePage({
               className="bloom"
               style={{ width: 300, height: 300, top: -140, right: "6%", "--bloom-color": "var(--sun-400)", opacity: 0.3 } as React.CSSProperties}
             />
-            <div className="relative flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
-              <div className="flex items-center gap-5">
-                <Avatar name={child.name} photoUrl={child.photoUrl} size={88} ring />
-                <div>
-                  <h1 className="text-white">{child.name}</h1>
-                  <p className="mt-1.5 text-base font-semibold text-white/80">
-                    Born {formatDate(child.dob)} ({age.chronologicalMonths} month{age.chronologicalMonths === 1 ? "" : "s"}) ·{" "}
+            <div className="relative flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
+              <div className="flex items-center gap-4 sm:gap-5">
+                <div className="shrink-0 sm:hidden"><Avatar name={child.name} photoUrl={child.photoUrl} size={64} ring /></div>
+                <div className="hidden shrink-0 sm:block"><Avatar name={child.name} photoUrl={child.photoUrl} size={88} ring /></div>
+                <div className="min-w-0">
+                  <h1 className="break-words text-[1.75rem] leading-tight text-white sm:text-[length:inherit]">{child.name}</h1>
+                  <p className="mt-1 text-sm font-semibold text-white/80 sm:mt-1.5 sm:text-base">
+                    {Math.floor(age.chronologicalMonths / 12) > 0 ? formatAge(age.chronologicalMonths) : `${age.chronologicalMonths} month${age.chronologicalMonths === 1 ? "" : "s"}`}
+                    {" · "}
                     {child.gender === "girl" ? "Girl" : child.gender === "boy" ? "Boy" : "—"}
                   </p>
-                  <div className="mt-3 flex flex-wrap items-center gap-3">
-                    <span className="inline-flex items-center gap-2 rounded-2xl bg-white/15 px-3.5 py-1.5 text-sm font-bold leading-snug text-white backdrop-blur">
-                      <IconSparkle size={15} className="shrink-0" />
-                      Phase {stage.roman}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => setEditing(true)}
-                      className="rounded-full border border-white/30 px-3.5 py-1.5 text-sm font-bold text-white/90 backdrop-blur transition-colors hover:bg-white/15 hover:text-white"
-                    >
-                      Edit details
-                    </button>
-                  </div>
+                  <p className="text-xs text-white/65 sm:text-sm">Born {formatDate(child.dob)}</p>
                 </div>
               </div>
 
-              <div className="flex gap-3">
-                <div className="min-w-[100px] rounded-[var(--radius)] bg-white/12 px-4 py-3 text-center backdrop-blur">
-                  <p
-                    className="tnum text-2xl font-extrabold text-white"
-                    style={{ fontFamily: "var(--font-display)" }}
-                  >
-                    {completed}
-                  </p>
-                  <p className="text-xs font-bold text-white/70">
-                    {completed === 1 ? "Report" : "Reports"}
-                  </p>
-                </div>
+              <div className="flex flex-wrap items-center gap-2 sm:gap-3">
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1.5 text-sm font-bold leading-none text-white backdrop-blur">
+                  <IconSparkle size={14} className="shrink-0" />
+                  Phase {stage.roman}
+                </span>
+                <span className="inline-flex items-center rounded-full bg-white/15 px-3 py-1.5 text-sm font-bold leading-none text-white backdrop-blur">
+                  {completed} {completed === 1 ? "report" : "reports"}
+                </span>
+                <OriginTag
+                  onDark
+                  className="!py-1.5 !text-sm"
+                  origin={originOf({
+                    ownerId: child.profile_id,
+                    schoolId: isSchool ? profile?.id : null,
+                    ownerIsMember: isSchool ? child.profile_id !== profile?.id : Boolean(profile?.brand),
+                  })}
+                />
+                <button
+                  type="button"
+                  onClick={() => setEditing(true)}
+                  className="rounded-full border border-white/30 px-3 py-1.5 text-sm font-bold leading-none text-white/90 backdrop-blur transition-colors hover:bg-white/15 hover:text-white"
+                >
+                  Edit details
+                </button>
               </div>
             </div>
           </div>
