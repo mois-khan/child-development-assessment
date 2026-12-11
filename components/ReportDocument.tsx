@@ -5,7 +5,11 @@ import { useSearchParams } from "next/navigation";
 import { DOMAINS, DOMAIN_BY_CODE, INPUT_DOMAINS, OUTPUT_DOMAINS } from "@/content/domains";
 import { formatAge, formatExactAge, summariseAge } from "@/lib/age";
 import { PLATFORM_NAME, PLATFORM_SHORT, phaseLabel, reportName } from "@/lib/naming";
-import { DISCLAIMER, getDisclaimer, getMilestoneSource, domainNote, getReportGuide, headline, laggingRecommendation, medicalConsultationNote, milestoneOrderNote, nextSteps, summary, overallSummary } from "@/lib/narrative";
+import { claimDocumentTitle } from "@/lib/document-title";
+import { DISCLAIMER, disclaimerFor, milestoneSourceFor, domainNote, getReportGuide, headline, laggingRecommendation, medicalConsultationNote, milestoneOrderNote, nextSteps, summary, overallSummary, reportTitle, schoolRecommendation } from "@/lib/narrative";
+import { qrImageUrl } from "@/lib/qr";
+import { BrandMark } from "@/components/brand/BrandMark";
+import { BrandOverride } from "@/components/brand/BrandProvider";
 import { STATUS_SEVERITY, STATUSES, scoreAssessment, videoMilestones } from "@/lib/scoring";
 import { itemBankReady, primeItemBank } from "@/lib/item-bank";
 import { primeCmsBank, cmsReady } from "@/lib/cms";
@@ -138,15 +142,11 @@ export function ReportDocument({
 
   useEffect(() => {
     if (!record || !result) return;
-    const previous = document.title;
     const stage = stageForAge(
       summariseAge(record.child.dob, record.assessedOn, record.child.gestationalWeeks)
         .assessedExact,
     );
-    document.title = reportName(record.child.name, stage);
-    return () => {
-      document.title = previous;
-    };
+    return claimDocumentTitle(reportName(record.child.name, stage, record.brand ?? null));
   }, [record, result]);
 
   useEffect(() => {
@@ -165,6 +165,9 @@ export function ReportDocument({
   if (record === null || result === null) return <div className="p-8 text-gray-500">Report not found.</div>;
 
   const child = record.child;
+  // The brand captured when this assessment was created (0037) — never the
+  // viewer's. null = a KDSP report, rendered exactly as before.
+  const brand = record.brand ?? null;
   const age = summariseAge(child.dob, record.assessedOn, child.gestationalWeeks);
   const startStage = stageForAge(age.assessedExact);
   
@@ -222,7 +225,7 @@ export function ReportDocument({
   };
 
   return (
-    <>
+    <BrandOverride brand={brand}>
       <style dangerouslySetInnerHTML={{__html: `
         @media print {
           @page {
@@ -349,6 +352,7 @@ export function ReportDocument({
             result={result}
             startStage={startStage}
             ageExactMonths={age.assessedExact}
+            brand={brand}
             onShare={handleShare}
             onViewSheet={() => setViewMode("a4")}
             onDownload={() => {
@@ -383,10 +387,14 @@ export function ReportDocument({
         {/* Page 1: Cover */}
         <A4Page isFirstPage>
           <div className="text-center mt-2 sm:mt-4 mb-3 sm:mb-4 flex justify-center">
-             <Wordmark height={140} className="h-[45px] sm:h-[100px] print:h-[90px] w-auto" />
+             {brand ? <BrandMark height={90} /> : <Wordmark height={140} className="h-[45px] sm:h-[100px] print:h-[90px] w-auto" />}
           </div>
           <div className="w-full mt-2 sm:mt-4 mb-2 sm:mb-4">
-            <img src="/KECCTR-report-logo.svg" alt="KECCTR — Kaushalya Early Childhood Competence Tracking Report: Action Plan" className="block w-full h-auto object-contain object-center" />
+            {brand ? (
+              <img src="/ECCTR.svg" alt="ECCTR — Early Childhood Competence Tracking Report: Action Plan" className="block w-full h-auto object-contain object-center" />
+            ) : (
+              <img src="/KECCTR-report-logo.svg" alt="KECCTR — Kaushalya Early Childhood Competence Tracking Report: Action Plan" className="block w-full h-auto object-contain object-center" />
+            )}
           </div>
           
           <p className="mt-3 sm:mt-4 text-[0.85rem] sm:text-[1rem] print:text-[13px] leading-relaxed text-[#1D1D1B] text-justify font-medium">
@@ -401,7 +409,7 @@ export function ReportDocument({
                <div className="flex border-b border-gray-300 pb-1.5 print:pb-1.5"><span className="font-bold w-32 sm:w-48 print:w-48 text-[#4D1435] shrink-0">Gender:</span> <span className="font-medium capitalize text-gray-800">{child.gender === 'boy' ? 'Male' : child.gender === 'girl' ? 'Female' : child.gender}</span></div>
                <div className="flex border-b border-gray-300 pb-1.5 print:pb-1.5"><span className="font-bold w-32 sm:w-48 print:w-48 text-[#4D1435] shrink-0">School/Clinic/Parent:</span> <span className="font-medium text-gray-800">{child.parentName || "-"}</span></div>
                <div className="flex border-b border-gray-300 pb-1.5 print:pb-1.5"><span className="font-bold w-32 sm:w-48 print:w-48 text-[#4D1435] shrink-0">Assessment Date:</span> <span className="font-medium text-gray-800">{formatDate(record.assessedOn)}</span></div>
-               <div className="flex border-b border-gray-300 pb-1.5 print:pb-1.5"><span className="font-bold w-32 sm:w-48 print:w-48 text-[#4D1435] shrink-0">Assessment Tool:</span> <span className="font-medium text-gray-800">KECCTR (Phase {startStage.roman})</span></div>
+               <div className="flex border-b border-gray-300 pb-1.5 print:pb-1.5"><span className="font-bold w-32 sm:w-48 print:w-48 text-[#4D1435] shrink-0">Assessment Tool:</span> <span className="font-medium text-gray-800">{brand ? "ECCTR" : "KECCTR"} (Phase {startStage.roman})</span></div>
             </div>
           </div>
         </A4Page>
@@ -410,7 +418,7 @@ export function ReportDocument({
         <A4Page>
           <div className="border-b-[2px] border-[#4D1435] pb-2 mb-4">
                <h2 className="text-[8px] sm:text-[12px] print:text-[12px] font-extrabold uppercase text-[#4D1435] tracking-tight">
-                 {child.name}'S KAUSHALYA ECCTRACTION PLAN (PHASE {startStage.roman})
+                 {reportTitle(child.name, startStage.roman, brand)}
                </h2>
             </div>
             <div className="flex flex-row justify-between items-center mb-4 gap-3 sm:gap-6">
@@ -525,7 +533,7 @@ export function ReportDocument({
 
 
           {(() => {
-            const guide = getReportGuide();
+            const guide = getReportGuide(brand, child.name);
             return (
               <div className="mt-4">
                 <h2 className="border-b-[3px] border-[#4D1435] pb-1.5 mb-2.5 text-[1rem] sm:text-xl print:text-xl font-extrabold uppercase text-[#4D1435] tracking-wide">
@@ -668,7 +676,7 @@ export function ReportDocument({
 
            <div className="space-y-5">
              <div>
-               <p className="text-[16px] leading-relaxed text-gray-800 font-medium">{overallSummary(result, child)}</p>
+               <p className="text-[16px] leading-relaxed text-gray-800 font-medium">{overallSummary(result, child, brand)}</p>
              </div>
 
              <div>
@@ -676,13 +684,19 @@ export function ReportDocument({
                {lagging && (
                  <p className="text-[16px] leading-relaxed text-gray-800 font-medium mb-3">{lagging}</p>
                )}
-               <p className="text-[16px] leading-relaxed text-gray-800 font-medium">
-                  {lagging && "Thereafter, "}<span className="font-bold underline px-1">{child.name}</span> needs to join <span className="font-bold">Phase {startStage.roman} Course 1</span> of the KGKP for further enhancement of his/her Competencies to raise the IQ. Please use the link below to explore the Course to help you make a decision to continue further.
-               </p>
-               
-               <div className="mt-6">
-                    <CourseRow stageId={startStage.id} childName={child.name} />
-                  </div>
+               {brand ? (
+                 <SchoolRecommendation childName={child.name} brand={brand} afterLagging={!!lagging} />
+               ) : (
+                 <>
+                   <p className="text-[16px] leading-relaxed text-gray-800 font-medium">
+                      {lagging && "Thereafter, "}<span className="font-bold underline px-1">{child.name}</span> needs to join <span className="font-bold">Phase {startStage.roman} Course 1</span> of the KGKP for further enhancement of his/her Competencies to raise the IQ. Please use the link below to explore the Course to help you make a decision to continue further.
+                   </p>
+
+                   <div className="mt-6">
+                        <CourseRow stageId={startStage.id} childName={child.name} />
+                      </div>
+                 </>
+               )}
              </div>
            </div>
 
@@ -690,10 +704,10 @@ export function ReportDocument({
            <div className="mt-auto pt-6">
              <h4 className="text-sm font-bold uppercase text-[#4D1435] tracking-wider mb-1.5">Disclaimer:</h4>
              <p className="text-[10.5px] leading-snug text-gray-600 text-justify whitespace-pre-wrap">
-               {getDisclaimer()}
+               {disclaimerFor(brand)}
              </p>
              <p className="mt-2 text-[10.5px] text-gray-500 font-medium">
-                {getMilestoneSource()}
+                {milestoneSourceFor(brand)}
              </p>
            </div>
         </A4Page>
@@ -737,6 +751,43 @@ export function ReportDocument({
         </div>
 
       </main>
-    </>
+    </BrandOverride>
+  );
+}
+
+/**
+ * Last page, school reports: replaces the KGKP course paragraph and course
+ * card with the school's admissions invitation and a QR to its intro talk
+ * (omitted when the school hasn't set one).
+ */
+function SchoolRecommendation({
+  childName,
+  brand,
+  afterLagging,
+}: {
+  childName: string;
+  brand: NonNullable<StoredAssessment["brand"]>;
+  afterLagging: boolean;
+}) {
+  const text = schoolRecommendation(childName, brand);
+  return (
+    <div className="flex items-start gap-5">
+      <p className="flex-1 text-[16px] leading-relaxed text-gray-800 font-medium">
+        {afterLagging ? `Thereafter, ${text.charAt(0).toLowerCase()}${text.slice(1)}` : text}
+      </p>
+      {brand.introTalkUrl && (
+        <div className="flex w-[110px] shrink-0 flex-col items-center">
+          <img
+            src={qrImageUrl(brand.introTalkUrl)}
+            alt={`Scan to listen to the introductory talk about ${brand.displayName}`}
+            className="h-[96px] w-[96px] border border-gray-200 bg-white p-1"
+            crossOrigin="anonymous"
+          />
+          <span className="mt-1 text-center text-[8px] font-bold uppercase leading-tight tracking-widest text-gray-700">
+            Scan for the intro talk
+          </span>
+        </div>
+      )}
+    </div>
   );
 }

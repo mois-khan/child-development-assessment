@@ -100,15 +100,9 @@ export default function PayPage({
     }
     const supabase = getSupabaseBrowserClient();
     Promise.all([
-      supabase
-        .from("payments")
-        .select("*", { count: "exact", head: true })
-        .eq("child_id", id)
-        .eq("status", "paid"),
-      supabase
-        .from("assessments")
-        .select("id", { count: "exact", head: true })
-        .eq("child_id", id),
+      // The same answer the insert gate gives (0039): covered by the school,
+      // an unused paid credit, or pay now.
+      supabase.rpc("assessment_access", { p_child_id: id }),
       supabase
         .from("assessments")
         .select("id")
@@ -118,11 +112,10 @@ export default function PayPage({
         .limit(1)
         .maybeSingle(),
     ])
-      .then(([payRes, assessRes, inProgressRes]) => {
+      .then(([accessRes, inProgressRes]) => {
         if (!active) return;
-        const paid = payRes.count ?? 0;
-        const assessed = assessRes.count ?? 0;
-        setHasPaidCredit(paid > assessed);
+        if (accessRes.error) throw accessRes.error;
+        setHasPaidCredit(accessRes.data === "covered" || accessRes.data === "credit");
         if (inProgressRes?.data?.id) {
           setExistingInProgressId(inProgressRes.data.id);
         }
@@ -211,7 +204,9 @@ export default function PayPage({
         setHasPaidCredit(false);
         setShowCoupon(true);
         setError(
-          "No active assessment credit found for this child. Please apply coupon GENIUS99 or proceed with payment below."
+          profile?.brand
+            ? "No active assessment credit found for this child. Please proceed with payment below."
+            : "No active assessment credit found for this child. Please apply coupon GENIUS99 or proceed with payment below."
         );
       } else {
         setError(
@@ -247,7 +242,8 @@ export default function PayPage({
         key: process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID,
         amount: order.amount,
         currency: order.currency,
-        name: "Kaushalya Genius",
+        // School parents never see the programme's name (white-label).
+        name: profile?.brand ? "Genius Kid Program" : "Kaushalya Genius",
         description: "Genius Milestone Assessment",
         order_id: order.id,
         handler: async function (response: any) {

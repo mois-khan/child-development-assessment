@@ -45,7 +45,7 @@ export async function POST(request: Request) {
 
     const { data: assessment } = await supabase
       .from("assessments")
-      .select("id, status, child_id, children(name, profile_id, parent_email)")
+      .select("id, status, child_id, brand, children(name, profile_id, parent_email)")
       .eq("id", assessmentId)
       .maybeSingle();
 
@@ -118,6 +118,8 @@ export async function POST(request: Request) {
           to: Array.from(targetEmails),
           childName: child.name,
           pdfBuffer,
+          // The brand snapshot on the assessment, not the viewer's (white-label).
+          schoolName: assessment.brand?.display_name ?? null,
         });
         console.log(`[report-ready] Email sent to: ${Array.from(targetEmails).join(", ")}`);
       } catch (emailErr) {

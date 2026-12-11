@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useAuth } from "@/lib/auth/provider";
+import { useBrand } from "@/components/brand/BrandProvider";
 import { listChildren } from "@/lib/store";
 import { isInstallable, isStandalone, promptInstall, subscribeInstallability } from "@/lib/pwa/install";
 import { Button, IconClose, IconDownload } from "@/components/ui";
@@ -22,6 +23,8 @@ const DISMISS_COOLDOWN_DAYS = 30;
  */
 export function InstallPrompt() {
   const { user, profile, loading } = useAuth();
+  // The installed app is named after KDSP (manifest.json): never offer it on a branded screen.
+  const branded = useBrand() !== null;
   const [installable, setInstallable] = useState(isInstallable());
   const [hasChild, setHasChild] = useState(false);
   const [dismissed, setDismissed] = useState(true);
@@ -91,7 +94,7 @@ export function InstallPrompt() {
     dismiss();
   }
 
-  if (!visible) return null;
+  if (!visible || branded) return null;
 
   return (
     <div

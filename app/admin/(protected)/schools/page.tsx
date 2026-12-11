@@ -5,6 +5,18 @@ import { useRouter } from "next/navigation";
 import { getSchoolDetail, listSchools, inviteSchool, resetSchoolPassword, type AdminSchool } from "@/lib/data/schools";
 import { exportAllSchools, exportSchoolRoster } from "@/lib/export/schools-xlsx";
 import { Badge, Button, Card, IconClose, IconDownload, InlineBanner, useBanner } from "@/components/ui";
+import { isValidSlug, suggestSlug } from "@/lib/branding";
+import { schoolHostUrl } from "@/lib/school-host";
+import type { ParentPayment } from "@/lib/supabase/database.types";
+
+/** Where a school signs in, and where its parents sign up. */
+function schoolLinks(slug: string) {
+  const origin = typeof window !== "undefined" ? window.location.origin : "";
+  return {
+    signIn: schoolHostUrl("/") ?? `${origin}/join`,
+    parents: schoolHostUrl(`/${slug}`) ?? `${origin}/s/${slug}`,
+  };
+}
 
 /**
  * A password the admin can read aloud or paste into WhatsApp without
@@ -50,9 +62,14 @@ export default function SchoolsPage() {
   const [schoolName, setSchoolName] = useState("");
   const [contactName, setContactName] = useState("");
   const [contactPhone, setContactPhone] = useState("");
+  const [slug, setSlug] = useState("");
+  const [slugEdited, setSlugEdited] = useState(false);
+  const [parentPayment, setParentPayment] = useState<ParentPayment>("parent_pays");
   const [inviting, setInviting] = useState(false);
   const [createdCredentials, setCreatedCredentials] = useState<
-    { email: string; password: string; phone: string; schoolName: string } | null
+    // emailed: the invite email reached SendGrid, so the password isn't shown
+    // again (it's in the school's inbox). Resets never email.
+    { email: string; password: string; phone: string; schoolName: string; slug: string; emailed: boolean } | null
   >(null);
   const [resettingId, setResettingId] = useState<string | null>(null);
   const [downloadingId, setDownloadingId] = useState<string | null>(null);
@@ -80,14 +97,32 @@ export default function SchoolsPage() {
     setSchoolName("");
     setContactName("");
     setContactPhone("");
+    setSlug("");
+    setSlugEdited(false);
+    setParentPayment("parent_pays");
+  };
+
+  const takenSlugs = new Set(schools.map((s) => s.slug));
+  const slugProblem = !slug
+    ? null
+    : !isValidSlug(slug)
+      ? "3–40 lowercase letters, digits or hyphens, not starting or ending with a hyphen, and not a reserved word."
+      : takenSlugs.has(slug)
+        ? "Another school already uses this link."
+        : null;
+
+  const onSchoolName = (name: string) => {
+    setSchoolName(name);
+    if (!slugEdited) setSlug(name.trim() ? suggestSlug(name, takenSlugs) : "");
   };
 
   const handleInvite = async (e: React.FormEvent) => {
     e.preventDefault();
     setInviting(true);
     try {
-      await inviteSchool({ email, password, schoolName, contactName, contactPhone });
-      setCreatedCredentials({ email, password, phone: contactPhone, schoolName });
+      if (slugProblem) throw new Error(slugProblem);
+      const result = await inviteSchool({ email, password, schoolName, contactName, contactPhone, slug, parentPayment });
+      setCreatedCredentials({ email, password, phone: contactPhone, schoolName, slug: result.slug, emailed: result.emailed });
       resetForm();
       setInviteDrawerOpen(false);
       fetchData();
@@ -127,7 +162,14 @@ export default function SchoolsPage() {
     try {
       const newPassword = generatePassword();
       await resetSchoolPassword(s.id, newPassword);
-      setCreatedCredentials({ email: s.email, password: newPassword, phone: s.contactPhone, schoolName: s.schoolName });
+      setCreatedCredentials({
+        email: s.email,
+        password: newPassword,
+        phone: s.contactPhone,
+        schoolName: s.schoolName,
+        slug: s.slug,
+        emailed: false,
+      });
     } catch (err: any) {
       banner.showError("Failed to reset password: " + err.message);
     } finally {
@@ -139,41 +181,53 @@ export default function SchoolsPage() {
     <>
       <InlineBanner message={banner.message} onDismiss={banner.clear} />
 
-      {createdCredentials && (
-        <Card variant="clay" className="mb-6 border-l-4 border-l-[var(--st-on-track)] !p-5">
-          <p className="text-sm font-semibold text-ink">
-            {createdCredentials.schoolName} is ready. This is the only time the password is shown &mdash; share it now.
-          </p>
-          <div className="mt-3 flex flex-wrap items-center gap-x-6 gap-y-2 font-mono text-sm">
-            <span><span className="text-ink-3">Email </span>{createdCredentials.email}</span>
-            <span><span className="text-ink-3">Password </span>{createdCredentials.password}</span>
-          </div>
-          <div className="mt-4 flex flex-wrap items-center gap-3">
-            {createdCredentials.phone && (
-              <a
-                href={`https://wa.me/${toWhatsAppDigits(createdCredentials.phone)}?text=${encodeURIComponent(
-                  `Hi! Your ${createdCredentials.schoolName} login for Kaushalya Genius Kid Program is ready.\n\nSign in at: ${typeof window !== "undefined" ? window.location.origin : ""}/join\nEmail: ${createdCredentials.email}\nPassword: ${createdCredentials.password}\n\nYou can change this password after signing in.`,
-                )}`}
-                target="_blank"
-                rel="noreferrer"
-                className="inline-flex items-center gap-2 rounded-md bg-[#25D366]/10 px-3 py-2 text-sm font-semibold text-[#128C4A] hover:bg-[#25D366]/20"
-              >
-                <IconWhatsApp size={16} /> Send on WhatsApp
-              </a>
-            )}
-            <Button size="sm" variant="ghost" onClick={() => setCreatedCredentials(null)}>
-              Done
-            </Button>
-          </div>
-        </Card>
-      )}
+      {createdCredentials && (() => {
+        const links = schoolLinks(createdCredentials.slug);
+        return (
+          <Card variant="clay" className="mb-6 border-l-4 border-l-[var(--st-on-track)] !p-5">
+            <p className="text-sm font-semibold text-ink">
+              {createdCredentials.emailed
+                ? `${createdCredentials.schoolName} is ready. The login details were emailed to ${createdCredentials.email}.`
+                : `${createdCredentials.schoolName} is ready. This is the only time the password is shown — share it now.`}
+            </p>
+            <div className="mt-3 flex flex-wrap items-center gap-x-6 gap-y-2 font-mono text-sm">
+              <span><span className="text-ink-3">Sign in </span>{links.signIn}</span>
+              <span><span className="text-ink-3">Email </span>{createdCredentials.email}</span>
+              {!createdCredentials.emailed && (
+                <span><span className="text-ink-3">Password </span>{createdCredentials.password}</span>
+              )}
+              {createdCredentials.slug && (
+                <span><span className="text-ink-3">Parent link </span>{links.parents}</span>
+              )}
+            </div>
+            <div className="mt-4 flex flex-wrap items-center gap-3">
+              {createdCredentials.phone && !createdCredentials.emailed && (
+                <a
+                  // White-label: the school never sees the programme's own name.
+                  href={`https://wa.me/${toWhatsAppDigits(createdCredentials.phone)}?text=${encodeURIComponent(
+                    `Hi! Your ${createdCredentials.schoolName} school portal login is ready.\n\nSign in at: ${links.signIn}\nEmail: ${createdCredentials.email}\nPassword: ${createdCredentials.password}\n\nParents sign up at: ${links.parents}\n\nYou can change this password after signing in.`,
+                  )}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-2 rounded-md bg-[#25D366]/10 px-3 py-2 text-sm font-semibold text-[#128C4A] hover:bg-[#25D366]/20"
+                >
+                  <IconWhatsApp size={16} /> Send on WhatsApp
+                </a>
+              )}
+              <Button size="sm" variant="ghost" onClick={() => setCreatedCredentials(null)}>
+                Done
+              </Button>
+            </div>
+          </Card>
+        );
+      })()}
 
       <div className="flex flex-wrap items-end justify-between gap-4 border-b border-line pb-6">
         <div>
           <h1 className="text-2xl font-bold text-ink tracking-tight">Schools</h1>
           <p className="mt-1 text-sm text-ink-3">
-            One login, many students. Set up a school after the deal is closed and hand them
-            the password yourself &mdash; they can change it later from their own page.
+            Franchise schools: one login, their own branding, their own parent sign-up link.
+            Adding a school emails it the login details.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2.5">
@@ -204,7 +258,10 @@ export default function SchoolsPage() {
                     <th className="px-6 py-3 font-semibold">School</th>
                     <th className="px-6 py-3 font-semibold">Contact</th>
                     <th className="px-6 py-3 font-semibold">Login email</th>
+                    <th className="px-6 py-3 font-semibold">Link</th>
                     <th className="px-6 py-3 font-semibold">Students</th>
+                    <th className="px-6 py-3 font-semibold">Parents</th>
+                    <th className="px-6 py-3 font-semibold">Reports</th>
                     <th className="px-6 py-3 font-semibold"></th>
                   </tr>
                 </thead>
@@ -218,6 +275,7 @@ export default function SchoolsPage() {
                       <td className="px-6 py-4">
                         <div className="font-semibold text-ink">{s.schoolName}</div>
                         {s.city && <div className="text-xs text-ink-3">{s.city}</div>}
+                        {s.status === "suspended" && <Badge tone="danger" className="mt-1">Suspended</Badge>}
                       </td>
                       <td className="px-6 py-4 text-ink-2">
                         {s.contactName || "—"}
@@ -226,11 +284,19 @@ export default function SchoolsPage() {
                         )}
                       </td>
                       <td className="px-6 py-4 font-mono text-ink-3">{s.email}</td>
+                      <td className="px-6 py-4 font-mono text-xs text-ink-2">/{s.slug || "—"}</td>
                       <td className="px-6 py-4">
                         <Badge tone={s.studentCount > 0 ? "success" : "neutral"}>
                           {s.studentCount} {s.studentCount === 1 ? "student" : "students"}
                         </Badge>
                       </td>
+                      <td className="px-6 py-4 tabular-nums text-ink-2">
+                        {s.memberCount}
+                        <div className="text-xs text-ink-3">
+                          {s.parentPayment === "school_covers" ? "school pays" : "parents pay"}
+                        </div>
+                      </td>
+                      <td className="px-6 py-4 tabular-nums text-ink-2">{s.assessmentCount}</td>
                       <td className="px-6 py-4 text-right">
                         <div className="flex items-center justify-end gap-1">
                           <button
@@ -263,7 +329,7 @@ export default function SchoolsPage() {
                   ))}
                   {schools.length === 0 && (
                     <tr>
-                      <td colSpan={5} className="px-6 py-8 text-center text-ink-3">
+                      <td colSpan={8} className="px-6 py-8 text-center text-ink-3">
                         No schools yet. Add one to get started.
                       </td>
                     </tr>
@@ -284,6 +350,8 @@ export default function SchoolsPage() {
                     <div className="min-w-0">
                       <p className="font-semibold text-ink">{s.schoolName}</p>
                       {s.city && <p className="text-xs text-ink-3">{s.city}</p>}
+                      <p className="font-mono text-xs text-ink-3">/{s.slug} · {s.memberCount} parents · {s.assessmentCount} reports</p>
+                      {s.status === "suspended" && <Badge tone="danger" className="mt-1">Suspended</Badge>}
                     </div>
                     <Badge tone={s.studentCount > 0 ? "success" : "neutral"}>
                       {s.studentCount} {s.studentCount === 1 ? "student" : "students"}
@@ -351,11 +419,56 @@ export default function SchoolsPage() {
                   required
                   className="w-full rounded-md border border-line bg-surface px-3 py-2 text-sm"
                   value={schoolName}
-                  onChange={(e) => setSchoolName(e.target.value)}
+                  onChange={(e) => onSchoolName(e.target.value)}
                   placeholder="Little Sprouts Preschool"
                   disabled={inviting}
                 />
               </div>
+
+              <div>
+                <label className="block text-sm font-semibold text-ink-2 mb-1" htmlFor="school-slug">Parent link *</label>
+                <div className="flex items-center rounded-md border border-line bg-surface text-sm">
+                  <span className="pl-3 text-ink-3">{schoolHostUrl("/") ? `${schoolHostUrl("/")}` : "/s/"}</span>
+                  <input
+                    id="school-slug"
+                    required
+                    className="w-full bg-transparent px-1 py-2 font-mono"
+                    value={slug}
+                    onChange={(e) => {
+                      setSlug(e.target.value.toLowerCase());
+                      setSlugEdited(true);
+                    }}
+                    placeholder="little-sprouts"
+                    disabled={inviting}
+                    aria-invalid={!!slugProblem}
+                  />
+                </div>
+                <p className={`mt-1 text-xs ${slugProblem ? "font-semibold text-[var(--st-consult)]" : "text-ink-3"}`}>
+                  {slugProblem ?? "Parents sign up under this school here. Hard to change once shared."}
+                </p>
+              </div>
+
+              <fieldset>
+                <legend className="block text-sm font-semibold text-ink-2 mb-1">Who pays for parents&rsquo; assessments?</legend>
+                <div className="flex flex-wrap gap-4 text-sm">
+                  {([
+                    ["parent_pays", "Parents pay"],
+                    ["school_covers", "School covers (approve each parent)"],
+                  ] as const).map(([value, label]) => (
+                    <label key={value} className="flex items-center gap-2">
+                      <input
+                        type="radio"
+                        name="parent-payment"
+                        value={value}
+                        checked={parentPayment === value}
+                        onChange={() => setParentPayment(value)}
+                        disabled={inviting}
+                      />
+                      {label}
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
 
               <div className="grid gap-5 sm:grid-cols-2">
                 <div>
@@ -394,7 +507,7 @@ export default function SchoolsPage() {
                   placeholder="admin@littlesprouts.example"
                   disabled={inviting}
                 />
-                <p className="mt-1 text-xs text-ink-3">What the school signs in with at /join.</p>
+                <p className="mt-1 text-xs text-ink-3">What the school signs in with on its portal. The login details are emailed here.</p>
               </div>
 
               <div>
@@ -420,7 +533,7 @@ export default function SchoolsPage() {
                   </Button>
                 </div>
                 <p className="mt-1 text-xs text-ink-3">
-                  You&rsquo;ll see this once more after creating the account, to hand to the school yourself.
+                  Emailed to the school. If the email can&rsquo;t be sent you&rsquo;ll see it once more, to share yourself.
                 </p>
               </div>
 
@@ -428,7 +541,7 @@ export default function SchoolsPage() {
                 <Button type="button" variant="ghost" onClick={() => setInviteDrawerOpen(false)} disabled={inviting}>
                   Cancel
                 </Button>
-                <Button type="submit" variant="primary" disabled={inviting}>
+                <Button type="submit" variant="primary" disabled={inviting || !!slugProblem}>
                   {inviting ? "Creating..." : "Create Account"}
                 </Button>
               </div>

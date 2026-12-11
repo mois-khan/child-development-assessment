@@ -1,3 +1,4 @@
+import type { BrandSnapshot } from "./branding";
 import type { BrainStage } from "./types";
 
 /* ────────────────────────────────────────────────────────────────────────────
@@ -75,6 +76,7 @@ export function phaseLabel(stage: BrainStage, withName = true): string {
  * keyed to, and it is a single stable number — a scored phase differs across
  * the six competences, so there is no one numeral to put in a title.
  */
-export function reportName(childName: string, stage: BrainStage): string {
-  return `${childName} ${PLATFORM_SHORT}-${stage.roman} Report`;
+export function reportName(childName: string, stage: BrainStage, brand: BrandSnapshot | null = null): string {
+  // A school report is white-label: this is also the saved PDF's file name.
+  return `${childName} ${brand ? "ECCTR" : PLATFORM_SHORT}-${stage.roman} Report`;
 }

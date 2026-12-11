@@ -2,6 +2,14 @@ import { NextResponse, type NextRequest } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 import { updateSession } from "@/lib/supabase/middleware";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
+import {
+  configuredSchoolHost,
+  isSchoolHost,
+  mainHostRedirect,
+  publicSchoolPath,
+  routeSchoolHost,
+  schoolHostUrl,
+} from "@/lib/school-host";
 
 /**
  * The set of admin routes that map directly to a page_id in admin_pages.
@@ -55,9 +63,60 @@ function redirectWithCookies(url: URL | string, sourceResponse: NextResponse): N
   return redirectResponse;
 }
 
+/** Rewrite to an internal route, keeping refreshed session cookies. */
+function rewriteWithCookies(url: URL, sourceResponse: NextResponse): NextResponse {
+  const rewritten = NextResponse.rewrite(url);
+  for (const cookie of sourceResponse.cookies.getAll()) {
+    rewritten.cookies.set(cookie);
+  }
+  return rewritten;
+}
+
+type Supabase = ReturnType<typeof createServerClient>;
+
+/**
+ * Is this account a school, or a parent of an active school (and if so,
+ * which link)? A suspended school's brand is not readable, so its parents
+ * come back as plain KDSP parents — exactly what suspension means.
+ */
+async function schoolAffiliation(supabase: Supabase, userId: string) {
+  const { data: schoolRow } = await supabase
+    .from("schools")
+    .select("id, status")
+    .eq("id", userId)
+    .maybeSingle();
+  if (schoolRow) return { isSchool: schoolRow.status === "active", memberSlug: null as string | null };
+
+  const { data: membership } = await supabase
+    .from("school_memberships")
+    .select("school_id, status")
+    .eq("profile_id", userId)
+    .maybeSingle();
+  if (!membership || membership.status === "removed") return { isSchool: false, memberSlug: null };
+
+  const { data: brand } = await supabase
+    .from("school_brands")
+    .select("slug, is_active")
+    .eq("school_id", membership.school_id)
+    .maybeSingle();
+  return { isSchool: false, memberSlug: brand?.is_active ? (brand.slug as string) : null };
+}
+
 export async function middleware(request: NextRequest) {
   const response = await updateSession(request);
   const path = request.nextUrl.pathname;
+
+  // ── School host (franchise portal) ─────────────────────────────────────────
+  // school.<domain>/ and /<slug> are served by internal routes; see
+  // lib/school-host.ts. On the main host those internal routes redirect to
+  // their public school-host address.
+  const onSchoolHost = isSchoolHost(request.headers.get("host"));
+  const schoolRoute = onSchoolHost ? routeSchoolHost(path) : null;
+  if (!onSchoolHost && configuredSchoolHost()) {
+    const publicPath = publicSchoolPath(path);
+    const target = publicPath ? schoolHostUrl(publicPath) : null;
+    if (target) return redirectWithCookies(new URL(target + request.nextUrl.search), response);
+  }
 
   // ── Admin routes ────────────────────────────────────────────────────────────
   if (path.startsWith("/admin")) {
@@ -143,7 +202,11 @@ export async function middleware(request: NextRequest) {
   const isSchoolPath = SCHOOL_ONLY.some((p) => path === p || path.startsWith(p + "/"));
   const needsAuth =
     isSchoolPath || PARENT_ONLY.some((p) => path === p || path.startsWith(p + "/"));
-  const isSignedOutOnly = SIGNED_OUT_ONLY.includes(path);
+  // On the school host, its sign-in and every school's landing/join page
+  // are the signed-out pages.
+  const isSignedOutOnly = onSchoolHost ? !!schoolRoute : SIGNED_OUT_ONLY.includes(path);
+  // Where a signed-out visitor is sent to sign in.
+  const signInPath = onSchoolHost ? "/" : "/join";
 
   // With no credentials configured (a fresh clone, CI) there is no session to
   // read and nothing to route on — every page is public and renders as it
@@ -163,9 +226,18 @@ export async function middleware(request: NextRequest) {
 
     if (needsAuth && !user) {
       return redirectWithCookies(
-        new URL(`/join?next=${encodeURIComponent(path)}`, request.url),
+        new URL(`${signInPath}?next=${encodeURIComponent(path)}`, request.url),
         response,
       );
+    }
+
+    // A school, or a parent of one, signed in on the main host belongs on
+    // the school host — school users never see KDSP. (Sessions are per
+    // host, so they sign in there once.)
+    if (user && !onSchoolHost && configuredSchoolHost()) {
+      const target = mainHostRedirect(await schoolAffiliation(supabase, user.id));
+      const url = target ? schoolHostUrl(target) : null;
+      if (url) return redirectWithCookies(new URL(url), response);
     }
 
     // A school's home is /school; a parent's is /dashboard. The two are
@@ -224,6 +296,10 @@ export async function middleware(request: NextRequest) {
         response,
       );
     }
+  }
+
+  if (schoolRoute) {
+    return rewriteWithCookies(new URL(schoolRoute.rewrite + request.nextUrl.search, request.url), response);
   }
 
   return response;

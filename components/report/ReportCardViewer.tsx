@@ -3,6 +3,7 @@
 import { DOMAIN_BY_CODE } from "@/content/domains";
 import { STAGE_BY_ID } from "@/content/stages";
 import { medicalConsultationNote, milestoneOrderNote, overallSummary } from "@/lib/narrative";
+import type { BrandSnapshot } from "@/lib/branding";
 import { STATUSES, videoMilestones } from "@/lib/scoring";
 import type { AssessmentResult, BrainStage, Child, DomainScore } from "@/lib/types";
 import { MilestoneVideoRow } from "@/components/report/MilestoneVideoRow";
@@ -43,6 +44,7 @@ export function ReportCardViewer({
   onDownload,
   onViewSheet,
   copied = false,
+  brand = null,
 }: {
   child: Child;
   result: AssessmentResult;
@@ -52,6 +54,8 @@ export function ReportCardViewer({
   onDownload: () => void;
   onViewSheet: () => void;
   copied?: boolean;
+  /** The report's school brand, if any (white-labels the summary text). */
+  brand?: BrandSnapshot | null;
 }) {
   const scores = [...result.domainScores].sort((a, b) => DOMAIN_BY_CODE[a.domain].order - DOMAIN_BY_CODE[b.domain].order);
   const supportScores = scores.filter((score) => videoMilestones(score, ageExactMonths).length > 0);
@@ -69,7 +73,7 @@ export function ReportCardViewer({
         </header>
 
         <div className="p-4 sm:p-7">
-          <div className="grid gap-3 rounded-2xl border border-slate-200 bg-slate-50 p-4 sm:grid-cols-[1fr_auto] sm:items-center sm:px-5"><div><p className="text-xs font-extrabold uppercase tracking-[0.13em] text-slate-500">Overall result</p><p className="mt-1 text-base font-black leading-relaxed text-slate-950 sm:text-lg">{overallSummary(result, child)}</p></div><span className="inline-flex w-fit items-center gap-2 rounded-full bg-white px-3 py-1.5 text-xs font-bold text-slate-700 shadow-sm ring-1 ring-slate-200"><span className="size-2 rounded-full bg-[#4D1435]" /> {overallStatus.label}</span></div>
+          <div className="grid gap-3 rounded-2xl border border-slate-200 bg-slate-50 p-4 sm:grid-cols-[1fr_auto] sm:items-center sm:px-5"><div><p className="text-xs font-extrabold uppercase tracking-[0.13em] text-slate-500">Overall result</p><p className="mt-1 text-base font-black leading-relaxed text-slate-950 sm:text-lg">{overallSummary(result, child, brand)}</p></div><span className="inline-flex w-fit items-center gap-2 rounded-full bg-white px-3 py-1.5 text-xs font-bold text-slate-700 shadow-sm ring-1 ring-slate-200"><span className="size-2 rounded-full bg-[#4D1435]" /> {overallStatus.label}</span></div>
 
           <div className="mt-6 flex flex-col gap-1 min-[400px]:flex-row min-[400px]:items-center min-[400px]:justify-between min-[400px]:gap-3"><div><h2 className="text-base font-black text-slate-950">Six competencies</h2><p className="mt-0.5 text-xs font-medium text-slate-500">Green is ahead, amber is on track, red needs support.</p></div><span className="whitespace-nowrap text-xs font-bold text-slate-500">Score for age</span></div>
           <div className="mt-3 grid grid-cols-1 gap-2.5 min-[400px]:grid-cols-2 sm:grid-cols-3 sm:gap-3">

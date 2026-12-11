@@ -1,29 +1,15 @@
 import type { ReactNode } from "react";
-import Image from "next/image";
 import Link from "next/link";
 import { MainNav, MobileNav } from "@/components/main-nav";
 import { AuthNav } from "@/components/auth-nav";
 import { NotificationBell } from "@/components/NotificationBell";
+import { BrandHomeLink, KdspOnly, SchoolFooter } from "@/components/brand/BrandMark";
 import { cx } from "./primitives";
+import { Wordmark } from "./wordmark";
+
+export { Wordmark };
 
 /* ══ brand ═════════════════════════════════════════════════════════════════ */
-
-export function Wordmark({ height = 34, className = "" }: { height?: number; className?: string }) {
-  return (
-    <span className="brand-plate">
-      <Image
-        src="/kgk-logo.svg"
-        alt="Kaushalya Developmental Screening Platform"
-        width={Math.round(height * 1.62)}
-        height={height}
-        priority
-        className={className}
-        // Both axes declared so Next.js can keep the intrinsic aspect ratio.
-        style={{ height, width: "auto", maxWidth: "none" }}
-      />
-    </span>
-  );
-}
 
 /* ══ containers ════════════════════════════════════════════════════════════ */
 
@@ -129,9 +115,7 @@ export function TopBar({
           screen and stole that height from the content on every scroll. */}
       <div className="mx-auto flex h-16 w-full max-w-[90rem] items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
         <div className="flex items-center gap-6">
-          <Link href="/" aria-label="Kaushalya Developmental Screening Platform: home" className="shrink-0">
-            <Wordmark />
-          </Link>
+          <BrandHomeLink />
           {nav && <MainNav />}
         </div>
         <div className="flex items-center gap-2">
@@ -151,6 +135,8 @@ export function Footer() {
   return (
     <footer className="no-print bg-[var(--brand-900)]">
       <Shell width="wide">
+        <SchoolFooter />
+        <KdspOnly>
         <div className="grid gap-8 py-12 sm:grid-cols-2 lg:grid-cols-4">
           <div className="sm:col-span-2">
             <span className="inline-flex rounded-lg bg-white px-2.5 py-1.5">
@@ -215,6 +201,7 @@ export function Footer() {
           <p>© {new Date().getFullYear()} Kaushalya Developmental Screening Platform. All rights reserved.</p>
           <p>A screening tool, not a medical diagnosis.</p>
         </div>
+        </KdspOnly>
       </Shell>
     </footer>
   );

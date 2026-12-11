@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { DOMAINS } from "@/content/domains";
 import { formatAge, summariseAge, todayISO } from "@/lib/age";
+import { KdspOnly } from "@/components/brand/BrandMark";
 import { useAuth } from "@/lib/auth/provider";
 import { itemBankReady, primeItemBank } from "@/lib/item-bank";
 import { phaseLabel } from "@/lib/naming";
@@ -454,7 +455,8 @@ export default function DashboardPage() {
           </Shell>
         </Section>
 
-        {/* ══ programme ════════════════════════════════════════════════════ */}
+        {/* ══ programme (KDSP only: school parents never see it) ═════════════ */}
+        <KdspOnly>
         <Section size="sm">
           <Shell width="wide">
             <div
@@ -492,6 +494,7 @@ export default function DashboardPage() {
             </div>
           </Shell>
         </Section>
+        </KdspOnly>
       </main>
 
       <Footer />
