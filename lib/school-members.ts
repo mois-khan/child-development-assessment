@@ -29,3 +29,31 @@ export function schoolLocked(
 ): boolean {
   return account?.accountType === "school" && account.school?.status === "suspended";
 }
+
+/** One finished report a school may open (assessments the school owns, 0040). */
+export interface SchoolReport {
+  assessmentId: string;
+  childId: string;
+  childName: string;
+  /** The owning parent's profile id. */
+  parentId: string;
+  assessedOn: string;
+  completedAt: string | null;
+}
+
+/**
+ * Finished reports grouped under their parent, newest first. The school's own
+ * students (children it owns itself) are not "parents' reports" and are left
+ * out, as is anything not yet completed.
+ */
+export function reportsByParent(reports: SchoolReport[], schoolId: string): Record<string, SchoolReport[]> {
+  const grouped: Record<string, SchoolReport[]> = {};
+  for (const r of reports) {
+    if (!r.completedAt || r.parentId === schoolId) continue;
+    (grouped[r.parentId] ??= []).push(r);
+  }
+  for (const list of Object.values(grouped)) {
+    list.sort((a, b) => (b.completedAt ?? "").localeCompare(a.completedAt ?? ""));
+  }
+  return grouped;
+}

@@ -220,6 +220,7 @@ export interface Database {
           parent_email: string | null;
           parent_phone: string | null;
           photo_url: string | null;
+          reference: string | null;
           created_at: string;
           updated_at: string;
         };
@@ -234,6 +235,7 @@ export interface Database {
           parent_email?: string | null;
           parent_phone?: string | null;
           photo_url?: string | null;
+          reference?: string | null;
         };
         Update: {
           name?: string;
@@ -245,6 +247,7 @@ export interface Database {
           parent_email?: string | null;
           parent_phone?: string | null;
           photo_url?: string | null;
+          reference?: string | null;
         };
         Relationships: [];
       };
@@ -665,6 +668,11 @@ export interface Database {
       assessment_access: {
         Args: { p_child_id: string };
         Returns: "covered" | "credit" | "pay";
+      };
+      /** 0040: who owns the child on this report — account type and their mobile/email. */
+      report_contact: {
+        Args: { p_assessment_id: string };
+        Returns: { account_type: string; phone: string; email: string }[];
       };
       my_school_members: {
         Args: Record<never, never>;

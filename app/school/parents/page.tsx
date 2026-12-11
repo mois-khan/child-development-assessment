@@ -1,9 +1,10 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { Fragment, useCallback, useEffect, useState } from "react";
 import { useAuth } from "@/lib/auth/provider";
-import { decideMember, listMySchoolMembers, type SchoolMember } from "@/lib/data/school-brand";
-import { memberActions, summariseMembers } from "@/lib/school-members";
+import { decideMember, listMySchoolMembers, listMySchoolReports, type SchoolMember } from "@/lib/data/school-brand";
+import { memberActions, reportsByParent, summariseMembers, type SchoolReport } from "@/lib/school-members";
+import Link from "next/link";
 import type { MembershipStatus } from "@/lib/supabase/database.types";
 import { SchoolTabs, SuspendedNotice } from "@/components/school/SchoolTabs";
 import { Badge, Button, Card, Footer, LoadError, Section, Shell, TopBar } from "@/components/ui";
@@ -15,9 +16,10 @@ const STATUS: Record<MembershipStatus, { label: string; tone: "warn" | "success"
 };
 
 /**
- * Parents who signed up through the school's link. The school sees who they
- * are and how far they've got — not their children's reports (those stay
- * between the parent and the programme; see the design doc, open question b).
+ * Parents who signed up through the school's link: who they are, how far
+ * they've got, and the reports their children's assessments produced (the
+ * client asked for this on 11 Dec; 0040 opens exactly those reports to the
+ * school and nothing else of a parent's data).
  * When the school covers payment, it approves each parent before their
  * assessments are free.
  */
@@ -27,6 +29,8 @@ export default function SchoolParentsPage() {
   const suspended = profile?.school?.status === "suspended";
 
   const [members, setMembers] = useState<SchoolMember[] | null>(null);
+  const [reports, setReports] = useState<Record<string, SchoolReport[]>>({});
+  const [open, setOpen] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -36,7 +40,13 @@ export default function SchoolParentsPage() {
     listMySchoolMembers()
       .then(setMembers)
       .catch(() => setFailed(true));
-  }, []);
+    if (profile) {
+      // The list is a convenience: a failure here must not hide the parents.
+      listMySchoolReports()
+        .then((all) => setReports(reportsByParent(all, profile.id)))
+        .catch(() => setReports({}));
+    }
+  }, [profile]);
 
   useEffect(() => {
     if (profile) load();
@@ -100,7 +110,7 @@ export default function SchoolParentsPage() {
                 <p className="p-6 text-ink-2">Loading…</p>
               ) : members.length === 0 ? (
                 <p className="p-6 text-ink-2">
-                  No parents yet. Share your sign-up link from the Branding tab.
+                  No parents yet. Share your sign-up link from your account page.
                 </p>
               ) : (
                 <table className="w-full text-left text-sm">
@@ -119,8 +129,10 @@ export default function SchoolParentsPage() {
                     {members.map((m) => {
                       const can = memberActions(m.status, payment);
                       const disabled = busy === m.profileId || suspended;
+                      const mine = reports[m.profileId] ?? [];
                       return (
-                        <tr key={m.profileId} className="border-b border-line last:border-0">
+                        <Fragment key={m.profileId}>
+                        <tr className="border-b border-line last:border-0">
                           <td className="px-4 py-3">
                             <div className="font-semibold text-ink">{m.fullName || "—"}</div>
                             <div className="text-ink-3">{m.email}</div>
@@ -130,7 +142,20 @@ export default function SchoolParentsPage() {
                             <Badge tone={STATUS[m.status].tone}>{STATUS[m.status].label}</Badge>
                           </td>
                           <td className="px-4 py-3 text-right tabular-nums">{m.childrenCount}</td>
-                          <td className="px-4 py-3 text-right tabular-nums">{m.completedAssessments}</td>
+                          <td className="px-4 py-3 text-right tabular-nums">
+                            {mine.length > 0 ? (
+                              <button
+                                type="button"
+                                aria-expanded={open === m.profileId}
+                                className="font-semibold text-accent underline-offset-2 hover:underline"
+                                onClick={() => setOpen(open === m.profileId ? null : m.profileId)}
+                              >
+                                {mine.length} · {open === m.profileId ? "Hide" : "View"}
+                              </button>
+                            ) : (
+                              m.completedAssessments
+                            )}
+                          </td>
                           <td className="px-4 py-3 text-ink-3">
                             {new Date(m.joinedAt).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}
                           </td>
@@ -154,6 +179,31 @@ export default function SchoolParentsPage() {
                             </div>
                           </td>
                         </tr>
+                        {open === m.profileId && mine.length > 0 && (
+                          <tr className="border-b border-line bg-[var(--surface-2)]">
+                            <td colSpan={7} className="px-4 py-3">
+                              <ul className="divide-y divide-line">
+                                {mine.map((r) => (
+                                  <li key={r.assessmentId} className="flex flex-wrap items-center justify-between gap-3 py-2">
+                                    <span>
+                                      <span className="font-semibold text-ink">{r.childName}</span>
+                                      <span className="ml-2 text-ink-3">
+                                        {new Date(r.completedAt ?? r.assessedOn).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}
+                                      </span>
+                                    </span>
+                                    <Link
+                                      href={`/report/${r.assessmentId}`}
+                                      className="text-sm font-semibold text-accent underline-offset-2 hover:underline"
+                                    >
+                                      Open report
+                                    </Link>
+                                  </li>
+                                ))}
+                              </ul>
+                            </td>
+                          </tr>
+                        )}
+                        </Fragment>
                       );
                     })}
                   </tbody>

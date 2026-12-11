@@ -10,6 +10,7 @@ import {
 } from "@/lib/branding";
 import { BRAND_COLUMNS, fetchBrandBySlug } from "./school-brand-public";
 import type { Database, MembershipStatus, ParentPayment, SchoolStatus } from "@/lib/supabase/database.types";
+import type { SchoolReport } from "@/lib/school-members";
 
 /**
  * Brands and school memberships (franchise white-label, 0037). Thin Supabase
@@ -119,6 +120,32 @@ export async function listMySchoolMembers(): Promise<SchoolMember[]> {
     childrenCount: Number(m.children_count),
     completedAssessments: Number(m.completed_assessments),
   }));
+}
+
+/**
+ * Reports of the school's parents. RLS (0040) limits this to assessments
+ * stamped with this school, so no filter is needed here beyond "finished".
+ */
+export async function listMySchoolReports(): Promise<SchoolReport[]> {
+  const supabase = getSupabaseBrowserClient();
+  const { data, error } = await supabase
+    .from("assessments")
+    .select("id, assessed_on, completed_at, children(id, name, profile_id)")
+    .not("completed_at", "is", null)
+    .order("completed_at", { ascending: false });
+  if (error) throw new Error(`Failed to load reports: ${error.message}`);
+  return (data ?? []).flatMap((a: any) => {
+    const child = Array.isArray(a.children) ? a.children[0] : a.children;
+    if (!child) return [];
+    return [{
+      assessmentId: a.id,
+      childId: child.id,
+      childName: child.name,
+      parentId: child.profile_id,
+      assessedOn: a.assessed_on,
+      completedAt: a.completed_at,
+    }];
+  });
 }
 
 /** Approve or remove one of the school's parents (also used by admins). */

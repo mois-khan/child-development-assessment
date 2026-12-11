@@ -1,6 +1,7 @@
 import { snapshotFromRow, type BrandSnapshot } from "@/lib/branding";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 import { BANK_VERSION } from "@/content/items";
+import { resolveReportContact, type ReportContact } from "@/lib/report-contact";
 import type { Assessment, Child, DomainCode, ResponseValue } from "@/lib/types";
 
 export interface StoredAssessment extends Assessment {
@@ -11,6 +12,8 @@ export interface StoredAssessment extends Assessment {
   reportPdfUrl?: string | null;
   /** School brand captured at creation (0037); null = KDSP report. */
   brand?: BrandSnapshot | null;
+  /** Mobile and email for page 1: the parent's, or the guardian's for a school-owned child. */
+  contact?: ReportContact;
 }
 
 
@@ -81,6 +84,15 @@ export async function getAssessment(id: string): Promise<StoredAssessment | null
 
   const child = Array.isArray(a.children) ? a.children[0] : a.children;
 
+  // The owner's mobile/email live on their profile, which a school or admin
+  // can't read directly — report_contact (0040) hands over just these two.
+  const { data: contactRows } = await supabase.rpc("report_contact", { p_assessment_id: id });
+  const owner = contactRows?.[0];
+  const contact = resolveReportContact(
+    owner ? { accountType: owner.account_type, phone: owner.phone, email: owner.email } : null,
+    { parentPhone: child.parent_phone ?? undefined, parentEmail: child.parent_email ?? undefined },
+  );
+
   return {
     id: a.id,
     child: {
@@ -93,8 +105,10 @@ export async function getAssessment(id: string): Promise<StoredAssessment | null
       parentName: child.parent_name ?? undefined,
       parentPhone: child.parent_phone ?? undefined,
       parentEmail: child.parent_email ?? undefined,
-      photoUrl: child.photo_url ?? undefined
+      photoUrl: child.photo_url ?? undefined,
+      reference: child.reference ?? undefined,
     },
+    contact,
     assessedOn: a.assessed_on,
     stagesByDomain: a.stages_by_domain,
     responses,
@@ -267,7 +281,8 @@ export async function assessmentsForChild(childId: string): Promise<StoredAssess
         parentName: child.parent_name ?? undefined,
         parentPhone: child.parent_phone ?? undefined,
         parentEmail: child.parent_email ?? undefined,
-        photoUrl: child.photo_url ?? undefined
+        photoUrl: child.photo_url ?? undefined,
+        reference: child.reference ?? undefined,
       },
       assessedOn: a.assessed_on,
       stagesByDomain: a.stages_by_domain,
@@ -326,7 +341,8 @@ export async function listAssessments(): Promise<StoredAssessment[]> {
         parentName: child.parent_name ?? undefined,
         parentPhone: child.parent_phone ?? undefined,
         parentEmail: child.parent_email ?? undefined,
-        photoUrl: child.photo_url ?? undefined
+        photoUrl: child.photo_url ?? undefined,
+        reference: child.reference ?? undefined,
       },
       assessedOn: a.assessed_on,
       stagesByDomain: a.stages_by_domain,

@@ -249,7 +249,7 @@ export const REPORT_GUIDE_POINTS: string[] = [
 ];
 
 // One "grade|range" pair per line.
-export const REPORT_GUIDE_LEGEND = ["A++|120-140%", "A+|100-120%", "A|100%", "A-|80-100%", "A- -|60-80%"].join("\n");
+export const REPORT_GUIDE_LEGEND = ["Excellent|above 140%", "A++|120-140%", "A+|100-120%", "A|100%", "A-|80-100%", "A- -|60-80%"].join("\n");
 
 export interface ReportGuide {
   title: string;

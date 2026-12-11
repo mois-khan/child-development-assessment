@@ -30,6 +30,7 @@ function rowToChild(d: ChildRow): SavedChild {
     parentPhone: d.parent_phone ?? undefined,
     parentEmail: d.parent_email ?? undefined,
     photoUrl: d.photo_url ?? undefined,
+    reference: d.reference ?? undefined,
     createdAt: d.created_at,
   };
 }
@@ -46,6 +47,7 @@ function childToRow(patch: Partial<Child>): ChildWrite {
   if (patch.parentPhone !== undefined) row.parent_phone = patch.parentPhone ?? null;
   if (patch.parentEmail !== undefined) row.parent_email = patch.parentEmail ?? null;
   if (patch.photoUrl !== undefined) row.photo_url = patch.photoUrl ?? null;
+  if (patch.reference !== undefined) row.reference = patch.reference || null;
   return row;
 }
 

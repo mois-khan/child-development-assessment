@@ -78,7 +78,7 @@ the password once, with a WhatsApp button, to share by hand.
    name), who pays for parents' assessments, contact, login email, password.
 2. The school receives its sign-in address, password and parent link.
 3. The school signs in, adds its logo, coordinator and intro-talk link under
-   **Branding**, and shares the parent link (or its QR) with parents.
+   **Account → School branding**, and shares the parent link (or its QR) with parents.
 
 **Payment modes**
 

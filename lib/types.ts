@@ -185,6 +185,8 @@ export interface Child {
    * students and each student's guardian is a different person.
    */
   parentEmail?: string;
+  /** Free-text reference entered when the child is created; printed on page 1 of the report. */
+  reference?: string;
   createdAt?: string;
   /** Optional profile photo, stored as a data: URL. */
   photoUrl?: string;

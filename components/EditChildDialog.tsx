@@ -50,6 +50,7 @@ export function EditChildDialog({
   const [phone, setPhone] = useState(child.parentPhone ?? "");
   const [email, setEmail] = useState(child.parentEmail ?? "");
   const [city, setCity] = useState(child.city ?? "");
+  const [reference, setReference] = useState(child.reference ?? "");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -99,6 +100,7 @@ export function EditChildDialog({
         parentPhone: phone.trim() || undefined,
         parentEmail: email.trim() || undefined,
         city: city.trim() || undefined,
+        reference: reference.trim(),
       });
       onSaved({
         ...child,
@@ -109,6 +111,7 @@ export function EditChildDialog({
         parentPhone: phone.trim() || undefined,
         parentEmail: email.trim() || undefined,
         city: city.trim() || undefined,
+        reference: reference.trim() || undefined,
       });
     } catch (err) {
       setError(err instanceof Error ? err.message : "Couldn't save those changes.");
@@ -329,6 +332,21 @@ export function EditChildDialog({
                 onChange={(e) => setCity(e.target.value)}
                 autoComplete="address-level2"
               />
+            </div>
+
+            <div>
+              <label className="label" htmlFor="editReference">
+                Reference <span className="font-normal text-ink-3">(optional)</span>
+              </label>
+              <input
+                id="editReference"
+                className="field"
+                value={reference}
+                onChange={(e) => setReference(e.target.value)}
+                maxLength={120}
+                autoComplete="off"
+              />
+              <p className="hint">Printed on the first page of the report.</p>
             </div>
 
             {error && <p className="text-sm font-semibold text-[var(--st-delay)]">{error}</p>}
