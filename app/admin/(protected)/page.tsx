@@ -242,7 +242,7 @@ export default function AdminDashboardPage() {
               <div className="relative mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
                 <SchoolTile
                   value={analytics.school.students}
-                  label="Students on roster"
+                  label="Students"
                   icon={<IconUsers size={16} />}
                   color="var(--sec-auditory)"
                 />
@@ -260,7 +260,7 @@ export default function AdminDashboardPage() {
                 />
                 <SchoolTile
                   value={formatPct(analytics.school.rosterUtilisation)}
-                  label="Roster utilisation"
+                  label="Students assessed"
                   icon={<IconChart size={16} />}
                   color="var(--accent)"
                 />

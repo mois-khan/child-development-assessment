@@ -1,5 +1,6 @@
 "use client";
 
+import { ORIGIN_LABEL, originOf } from "@/lib/origin";
 import { useEffect, useState } from "react";
 import { useAuth } from "@/lib/auth/provider";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
@@ -335,6 +336,14 @@ export default function AccountSettingsPage() {
             <DetailTile label="Member since" value={joinedDate} icon={<IconCalendar size={17} />} color="var(--sun-500)" />
             {profile?.brand && (
               <DetailTile label="Your school" value={profile.brand.displayName} icon={<IconSchool size={17} />} color="var(--brand-500)" />
+            )}
+            {!isSchool && (
+              <DetailTile
+                label="How you joined"
+                value={ORIGIN_LABEL[originOf({ ownerId: profile?.id ?? "", ownerIsMember: Boolean(profile?.brand) })]}
+                icon={<IconSchool size={17} />}
+                color="var(--sec-tactile)"
+              />
             )}
           </div>
         )}

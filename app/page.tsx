@@ -64,7 +64,7 @@ export default function Home() {
     <>
       <TopBar
         right={
-          <ButtonLink href="/children" size="sm" iconRight={<IconArrowRight size={16} />}>
+          <ButtonLink href="/join?mode=signup&next=%2Fchildren" size="sm" iconRight={<IconArrowRight size={16} />}>
             Get started
           </ButtonLink>
         }

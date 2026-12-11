@@ -526,7 +526,10 @@ function LeadStatusAction({
       <ConfirmDeleteButton
         onConfirm={() => setStatus("new")}
         label={saving ? "Reopening…" : "Reopen lead"}
-        confirmLabel="Click again to reopen"
+        title="Reopen this lead?"
+        description="It moves back to New and shows up in the active list again."
+        confirmLabel="Reopen"
+        tone="neutral"
         className={className}
       />
     );
@@ -536,7 +539,9 @@ function LeadStatusAction({
     <ConfirmDeleteButton
       onConfirm={() => setStatus("lost")}
       label={saving ? "Saving…" : "Mark as lost"}
-      confirmLabel="Click again to confirm"
+      title="Mark this lead as lost?"
+      description="It leaves the active list. You can reopen it later."
+      confirmLabel="Mark as lost"
       className={className}
     />
   );

@@ -1,67 +1,71 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Button } from "./primitives";
+import { ConfirmDialog } from "./ConfirmDialog";
 
 /**
- * A delete button that arms rather than fires.
+ * A delete (or other hard-to-undo) button that asks first, in a modal.
  *
  * Every admin list (items, activities, videos, courses, rules) used to call
- * its delete handler on the first click, with no confirmation — one misclick
- * on a fast trackpad and content a family's report depends on, or a course an
- * admin just wrote, is gone. For a "new" (draft-only) row this is doubly
- * sharp: there is no shipped original to fall back to, so the delete is
- * final the moment it fires.
- *
- * The first click swaps the label to a plain-language confirmation and turns
- * the button red; the second click, while still armed, actually deletes.
- * Anything else — moving on, waiting a few seconds, editing another row —
- * disarms it, so a delete never fires from a click the admin didn't mean as
- * a delete.
+ * its handler on the first click, and then briefly "armed" on a second click
+ * of the same button. A modal says exactly what is about to happen and to
+ * what, which a relabelled button cannot, and it works the same by touch.
  */
 export function ConfirmDeleteButton({
   onConfirm,
   label = "Delete",
-  confirmLabel = "Click again to delete",
+  title = "Delete this?",
+  description = "This can't be undone.",
+  confirmLabel = "Delete",
+  tone = "danger",
   size = "sm",
   className,
 }: {
-  onConfirm: () => void;
+  onConfirm: () => void | Promise<void>;
   label?: string;
+  title?: string;
+  description?: React.ReactNode;
   confirmLabel?: string;
+  tone?: "danger" | "neutral";
   size?: "sm" | "md" | "lg";
   className?: string;
 }) {
-  const [armed, setArmed] = useState(false);
+  const [open, setOpen] = useState(false);
+  const [busy, setBusy] = useState(false);
 
-  useEffect(() => {
-    if (!armed) return;
-    const timer = window.setTimeout(() => setArmed(false), 3000);
-    return () => window.clearTimeout(timer);
-  }, [armed]);
+  async function confirm() {
+    setBusy(true);
+    try {
+      await onConfirm();
+    } finally {
+      setBusy(false);
+      setOpen(false);
+    }
+  }
 
   return (
-    <Button
-      type="button"
-      size={size}
-      variant="ghost"
-      className={className}
-      onClick={() => {
-        if (armed) {
-          setArmed(false);
-          onConfirm();
-        } else {
-          setArmed(true);
-        }
-      }}
-      onBlur={() => setArmed(false)}
-      style={
-        armed
-          ? { color: "var(--st-consult)", background: "var(--st-consult-soft)" }
-          : undefined
-      }
-    >
-      {armed ? confirmLabel : label}
-    </Button>
+    <>
+      <Button
+        type="button"
+        size={size}
+        variant="ghost"
+        className={className}
+        onClick={() => setOpen(true)}
+        style={tone === "danger" ? { color: "var(--st-consult)" } : undefined}
+      >
+        {label}
+      </Button>
+      <ConfirmDialog
+        open={open}
+        title={title}
+        description={description}
+        confirmLabel={confirmLabel}
+        tone={tone}
+        busy={busy}
+        onConfirm={confirm}
+        onCancel={() => setOpen(false)}
+      />
+    </>
   );
 }

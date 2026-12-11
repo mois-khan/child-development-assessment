@@ -268,7 +268,11 @@ export default function CourseRecommendationsPage() {
                         <Button size="sm" variant="ghost" onClick={() => openEditDrawer(course)}>
                           Edit
                         </Button>
-                        <ConfirmDeleteButton onConfirm={() => handleDelete(course.id)} />
+                        <ConfirmDeleteButton
+                          title="Delete this course?"
+                          description={`"${course.title}" stops appearing as a recommendation. Reports already completed keep their own copy.`}
+                          onConfirm={() => handleDelete(course.id)}
+                        />
                       </div>
                       {course.age_label && (
                         <span className="rounded-full bg-surface-2 px-3 py-1 text-[10px] font-bold text-ink-2 uppercase tracking-wider border border-line">

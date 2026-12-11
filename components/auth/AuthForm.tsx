@@ -262,11 +262,11 @@ export function AuthForm({ schoolSlug, emailRedirectTo, allowSignUp = true, nav 
                   <div>
                     <Field
                       id="password"
-                      label="Password"
+                      label={mode === "signup" ? "Create Password" : "Password"}
                       type="password"
                       value={password}
                       onChange={setPassword}
-                      placeholder={mode === "signup" ? "At least 6 characters" : ""}
+                      placeholder={mode === "signup" ? "Create a strong password" : ""}
                       autoComplete={mode === "signup" ? "new-password" : "current-password"}
                       valid={mode === "signup" ? passwordOk : password.length > 0}
                       showError={touched && mode === "signup" && !passwordOk}

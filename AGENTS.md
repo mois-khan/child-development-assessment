@@ -94,13 +94,23 @@ The CMS cache is a module-level singleton. Without priming, `getCmsText()` retur
 
 **Variables in CMS text:** `{name}` = child's name, `{domain}` = competence name.
 
-### 2.6 Report Immutability (Future Storage — Architecture Decision)
+### 2.6 Report Immutability (migration 0041 — CRITICAL)
 
-Reports will be stored as immutable HTML/PDF snapshots in Supabase Storage or Cloudflare R2.
-- Once a report is generated and stored, it MUST NOT change even if code/logic changes.
-- New reports use the latest design/logic; old reports serve from storage.
-- The `assessments` table has a `share_token` column for public share links.
-- Do NOT implement report re-generation without explicit instruction.
+A completed report is **frozen**: `assessments.report_snapshot` (jsonb, write-once) holds the child as reported,
+the scored result, the whole CMS text bank and the video/course cards. A frozen report renders from that and
+**nothing live** — changing scoring, CMS text, cards or the child's profile never touches it.
+- Built only by the server (`lib/report-snapshot-server.ts::freezeReport`, service role); the database refuses
+  `report_snapshot` / `report_pdf_url` from any user identity, makes both write-once, and locks a frozen
+  assessment's date, answers, stages, details and status (`guard_report_freeze`, `guard_frozen_responses`).
+- When: `/api/notifications/report-ready` freezes first (no browser needed), then archives the PDF. A report
+  that was never frozen is frozen the first time anyone opens it (`POST /api/reports/[id]/freeze`), or in bulk
+  with `npx tsx scripts/freeze-reports.ts --apply`.
+- The archived PDF (`report_pdf_url`, R2) is the frozen *design*: once it exists the A4 view shows it.
+- `ReportDocument` seeds the CMS cache from `snapshot.cms` and reads cards through `FrozenReportContext`.
+  Never add a new live read (CMS, bank, cards, profile) to the report without adding it to the snapshot
+  (bump `REPORT_SNAPSHOT_VERSION` if the shape changes).
+- Known limit: the narrative *templates* in `lib/narrative.ts` and the summary-card layout still run today's code
+  over the frozen data; only the PDF freezes layout.
 
 ---
 
@@ -176,6 +186,8 @@ children (+ reference)                   -- 0040: free text, printed on report p
 5. **Apply migration 0033**: seeds the page-2 parent guide (`report_guide_title`, `report_guide_1`..`5`, `report_guide_legend`); the report falls back to the same default text until then
 6. **Apply migration 0034**: adds the `domain_note_{domain}_a_minus_minus` blocks and updates the guide's page number
 7. **Apply migration 0035**: seeds the two video-section notes (the report falls back to the same default text until then)
+7a000. **Apply migration 0042** (seeds the Excellent wording; the report uses the same default text until then).
+7a00. **Apply migration 0041**, deploy, then run `npx tsx scripts/freeze-reports.ts --apply` to freeze existing reports.
 7a0. **Apply migration 0040**: `children.reference`, school read access to its own parents' reports, `report_contact()`, and the legend's "Excellent" line. The new code needs it.
 7a. **Apply migrations 0037, 0038 + 0039 BEFORE deploying the franchise portal**: the admin Schools page and the
     auth provider read the new columns. Then follow `docs/school-portal-setup.md` (DNS, Vercel, env, auth redirect URLs).
@@ -202,12 +214,13 @@ children (+ reference)                   -- 0040: free text, printed on report p
 - **ALWAYS** use `summariseAge()` from `lib/age.ts` for age calculations — never compute months inline.
 - Domain codes (`vision`, `auditory`, `tactile`, `mobility`, `language`, `hand`) are the canonical keys everywhere — in DB, in CMS block IDs, in scoring, in the report. Never introduce aliases.
 
+- **Every** destructive or hard-to-undo action (delete, remove, suspend, reset a password) goes through the shared modal: `ConfirmDeleteButton` for a button, `useConfirm()` for a handler — both in `components/ui/ConfirmDialog.tsx`. Never `window.confirm()` (`tests/no-native-confirm.test.ts` enforces it).
 - **NEVER** use images or raster graphics for UI components (like thumbnails or icons). **ALWAYS** use inline SVG icons to ensure crisp printing, scalability, and professional design.
 
 ### 5.3 Report Rules
 - The report is **6 pages** of A4 (210mm × 297mm, `height: 297mm`). Never change the page count without design approval.
 - Every page carries a "Page n of 6" footer (`A4Page pageNumber`). Page 1 lists Reference, Mobile Number and Email ID (`resolveReportContact()`: parent's own, or the guardian's for a school-owned child).
-- Page 1: Cover + Profile · Page 2: Overall Spectrum Chart with the parent guide below it · Pages 3-5: Per-Competence (2 per page; the chart stretches to the milestone video cards) · Page 6: Overall result + recommended course + Disclaimer
+- Page 1: Cover + a compact details card (name header, then a two-column grid) · Page 2: Overall Spectrum Chart with the parent guide below it · Pages 3-5: Per-Competence (2 per page; the chart stretches to the milestone video cards) · Page 6: Overall result + recommended course + Disclaimer
 - The **red dashed age line** must use `stageForAge(age.assessedMonths)` to find which row to draw on.
 - The **spectrum chart shading** must be proportional to `score.percent` for the partial (current) phase — NOT hardcoded to 50%.
 - The **mini-chart** on pages 4-6 must show Phase, Brain Stage name, and Time Frame columns.
@@ -225,6 +238,12 @@ children (+ reference)                   -- 0040: free text, printed on report p
 - The lagging-milestones recommendation is keyed as `report_lagging_recommendation` (variables `{name}`, `{milestones}`, `{plural}`).
 - School report keys (0038): `report_title_school` (`{name}`, `{phase}`), `report_guide_title_school`,
   `report_guide_5_school` and `report_school_recommendation` (`{name}`, `{school}`, `{coordinator_phone}`).
+- **Excellent** (a score above 140%, 0042): `domain_note_{domainCode}_excellent` per competence and
+  `report_overall_summary_excellent` overall. `domainNote()` / `overallSummary()` pick them whenever
+  `scoreDisplay()` says `excellent`; the stored status stays A++.
+- The admin "Report Narratives" page never shows a raw key: titles, groups and "where this prints" come from
+  `lib/admin/cms-labels.ts::describeBlock()`. A new CMS key needs an entry there too (unknown keys fall back
+  to a sentence-cased title under "Other").
 - The overall headline is generated by `lib/narrative.ts::headline()` — NOT from CMS (it's too dynamic).
 - **Before adding a new CMS key**, add the seed row to `scripts/seed_cms.js` AND to a new migration.
 - CMS variables: `{name}` and `{domain}` are always available. Add others only if you update `getCmsText()`.
@@ -272,12 +291,13 @@ app/admin/(protected)/milestone-videos/page.tsx → Video recommendation CMS
 supabase/migrations/      → ALL schema changes (append only, never edit)
 supabase/tests/           → SQL tests run by `npm run test:db` (PGlite + Supabase stubs in tests/harness)
 
+lib/origin.ts             → originOf(): school_added | school_link | direct — the profile tag (components/OriginTag.tsx), never on a report
 lib/branding.ts           → brand types, slug rules (RESERVED_SLUGS mirrors SQL), validation, logo paths (whiteLabel() is in lib/narrative.ts)
 lib/school-host.ts        → school host detection, rewrites (/ → /school-portal, /<slug> → /s/<slug>), redirects
 lib/data/school-brand.ts  → brand + membership calls (getMyBrand, updateMyBrand, uploadLogo, decideMember, admin*)
 lib/school-invite.ts      → invite request validation; lib/email/school-invite.ts → white-label invite email
 components/brand/         → BrandOverride/useBrand (screen's brand), BrandMark, school footer
-app/school-portal/        → school staff sign-in (school host /)
+app/school-portal/        → school landing page (school host /); sign-in at app/school-portal/sign-in (school host /join)
 app/s/[slug]/             → a school's parent landing + join (school host /<slug>); brand resolved server-side
 app/school/branding|parents → school portal tabs
 components/admin/SchoolFranchisePanel.tsx → admin brand, payment mode, suspend

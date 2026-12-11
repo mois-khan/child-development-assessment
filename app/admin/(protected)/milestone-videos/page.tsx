@@ -268,7 +268,11 @@ export default function MilestoneVideosPage() {
                                 </button>
                                 <div className="flex gap-2">
                                   <button onClick={() => openEditDrawer(video)} className="text-xs font-bold text-ink-3 hover:text-ink">Edit</button>
-                                  <ConfirmDeleteButton onConfirm={() => handleDelete(video.id)} />
+                                  <ConfirmDeleteButton
+                                    title="Delete this video?"
+                                    description={`"${video.title}" is removed from the milestone cards. Reports already completed keep their own copy.`}
+                                    onConfirm={() => handleDelete(video.id)}
+                                  />
                                 </div>
                               </div>
                             </div>

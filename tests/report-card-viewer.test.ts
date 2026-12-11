@@ -61,14 +61,15 @@ test("keeps the detailed-report action before support and makes the overview mob
     }),
   );
   const detailedReportIndex = markup.indexOf("View detailed report");
-  const suggestedSupportIndex = markup.indexOf("Suggested support");
+  const supportIndex = markup.indexOf("Activities to help");
 
   assert.ok(detailedReportIndex >= 0);
-  assert.ok(suggestedSupportIndex > detailedReportIndex);
-  assert.ok(suggestedSupportIndex < markup.indexOf("Save as PDF"));
   assert.ok(markup.indexOf("Six competencies") < detailedReportIndex);
-  assert.match(markup, /flex-col[^"]*min-\[400px\]:flex-row/);
-  assert.match(markup, /grid-cols-1[^"]*min-\[400px\]:grid-cols-2[^"]*sm:grid-cols-3/);
-  assert.doesNotMatch(markup, /truncate text-2xl font-black/);
-  assert.match(markup, /whitespace-nowrap[^"]*">Score for age/);
+  assert.ok(supportIndex > detailedReportIndex, "the main action comes before the long support section");
+  assert.ok(supportIndex < markup.indexOf("Save PDF"));
+  // quiet by default: plain weights, activities folded away until opened
+  assert.doesNotMatch(markup, /font-black/);
+  assert.doesNotMatch(markup, /<details[^>]*\sopen/);
+  assert.doesNotMatch(markup, /Score for age/);
+  assert.match(markup, /calm-type/);
 });

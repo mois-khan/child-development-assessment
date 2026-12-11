@@ -79,13 +79,13 @@ export default function SchoolDetailPage() {
               try {
                 await exportSchoolRoster(school);
               } catch (err: any) {
-                banner.showError("Failed to download roster: " + err.message);
+                banner.showError("Failed to download students: " + err.message);
               } finally {
                 setDownloading(false);
               }
             }}
           >
-            {downloading ? "Preparing…" : "Download roster"}
+            {downloading ? "Preparing…" : "Download students"}
           </Button>
         </div>
       </div>

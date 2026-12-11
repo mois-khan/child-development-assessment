@@ -7,6 +7,8 @@ import type { MilestoneVideo } from "@/lib/types/recommendations";
 import { getMilestoneVideos } from "@/lib/data/milestone-videos";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
 import { qrImageUrl } from "@/lib/qr";
+import { useFrozenReport } from "@/components/report/FrozenReportContext";
+import { frozenVideosFor } from "@/lib/report-snapshot";
 
 interface MilestoneVideoRowProps {
   /** Milestones to show a video for, lowest first (see videoMilestones()). */
@@ -26,9 +28,23 @@ export function MilestoneVideoRow({ milestones, domain }: MilestoneVideoRowProps
   const [cards, setCards] = useState<{ number: number; video: MilestoneVideo }[]>([]);
   // A string, so a new array with the same boxes does not refetch.
   const key = milestones.map((m) => `${m.stageId}:${m.number}`).join(",");
+  const frozen = useFrozenReport();
 
   useEffect(() => {
     let active = true;
+    if (frozen) {
+      // A frozen report keeps the cards it was given.
+      const found = key
+        .split(",")
+        .filter(Boolean)
+        .map((entry) => {
+          const [stageId, number] = entry.split(":");
+          const [video] = frozenVideosFor(frozen, stageId, domain);
+          return video ? { number: Number(number), video } : null;
+        });
+      setCards(found.filter((card) => card !== null));
+      return;
+    }
     if (!key || !isSupabaseConfigured()) {
       setCards([]);
       return;
@@ -47,7 +63,7 @@ export function MilestoneVideoRow({ milestones, domain }: MilestoneVideoRowProps
       .catch((err) => console.error("Failed to fetch milestone videos:", err));
 
     return () => { active = false; };
-  }, [key, domain]);
+  }, [key, domain, frozen]);
 
   if (cards.length === 0) {
     return null;

@@ -45,7 +45,7 @@ export function AuthNav() {
   // account. The arrow is what makes it read as a door rather than a label.
   return (
     <ButtonLink
-      href={`/join?next=${encodeURIComponent(targetNext)}`}
+      href={`/join?mode=signin&next=${encodeURIComponent(targetNext)}`}
       variant="secondary"
       size="sm"
       iconRight={<IconArrowRight size={16} />}

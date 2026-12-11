@@ -133,7 +133,7 @@ async function fetchBank(): Promise<Bank> {
 
 /* ══ row ⇄ item ════════════════════════════════════════════════════════════ */
 
-interface Row {
+export interface Row {
   id: string;
   domain: string;
   stage_id: string;
@@ -318,7 +318,22 @@ export function itemBankSize(): number {
  * the network.
  */
 export function __setItemBankForTests(items: Item[]): void {
+  seedItemBank(items);
+}
+
+/**
+ * Load the cache from rows already in hand, bypassing the browser client.
+ * The server uses this to score a report with the bank it fetched itself
+ * (lib/report-snapshot-server.ts) — the live cache is filled by a browser
+ * query that does not exist there.
+ */
+export function seedItemBank(items: Item[]): void {
   cache = {};
   for (const item of items) cache[item.id] = item;
   loadFailed = false;
+}
+
+/** Turn raw `item_overrides` rows into bank entries (deleted ones keep their flag). */
+export function itemsFromRows(rows: Row[]): BankEntry[] {
+  return rows.map(rowToEntry);
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment, use, useEffect, useMemo, useState } from "react";
+import { Fragment, use, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { DOMAINS, DOMAIN_BY_CODE, INPUT_DOMAINS, OUTPUT_DOMAINS } from "@/content/domains";
 import { formatAge, formatExactAge, summariseAge } from "@/lib/age";
@@ -12,7 +12,8 @@ import { BrandMark } from "@/components/brand/BrandMark";
 import { BrandOverride } from "@/components/brand/BrandProvider";
 import { STATUS_SEVERITY, STATUSES, scoreAssessment, scoreDisplay, videoMilestones } from "@/lib/scoring";
 import { itemBankReady, primeItemBank } from "@/lib/item-bank";
-import { primeCmsBank, cmsReady } from "@/lib/cms";
+import { primeCmsBank, cmsReady, seedCmsBank, invalidateCmsCache } from "@/lib/cms";
+import { FrozenReportProvider } from "@/components/report/FrozenReportContext";
 import { stageForAge, stageProgressForAge } from "@/lib/stage";
 import { getAssessment, type StoredAssessment } from "@/lib/store";
 import type {
@@ -80,7 +81,24 @@ export function ReportDocument({
   initialAssessment?: StoredAssessment | null;
 }) {
   const searchParams = useSearchParams();
-  const [record, setRecord] = useState<StoredAssessment | null | undefined>(initialAssessment ?? undefined);
+  const [liveRecord, setRecord] = useState<StoredAssessment | null | undefined>(initialAssessment ?? undefined);
+  // A frozen report (0041) is drawn from its own copy of the child, the scored
+  // result, the CMS text and the cards — nothing that can change afterwards.
+  const frozen = liveRecord?.frozen ?? null;
+  const record = useMemo<StoredAssessment | null | undefined>(
+    () =>
+      liveRecord && frozen
+        ? { ...liveRecord, ...frozen.record, shareToken: liveRecord.shareToken, reportPdfUrl: liveRecord.reportPdfUrl, frozen }
+        : liveRecord,
+    [liveRecord, frozen],
+  );
+  // Seed during render so every string below reads the frozen wording; hand
+  // the cache back to the live blocks when this report goes away.
+  useMemo(() => {
+    if (frozen) seedCmsBank(frozen.cms);
+  }, [frozen]);
+  useEffect(() => () => { if (frozen) invalidateCmsCache(); }, [frozen]);
+  const freezeAsked = useRef(false);
   const [loadError, setLoadError] = useState(false);
   const [loadAttempt, setLoadAttempt] = useState(0);
   const [bankReady, setBankReady] = useState(itemBankReady());
@@ -130,7 +148,15 @@ export function ReportDocument({
     let active = true;
     setLoadError(false);
     getAssessment(id)
-      .then(found => {
+      .then(async found => {
+        // A report finished before freezing existed (or whose freeze failed)
+        // is frozen the first time anyone opens it. The server builds it; we
+        // only ask.
+        if (found && found.completedAt && !found.frozen && !freezeAsked.current) {
+          freezeAsked.current = true;
+          const res = await fetch(`/api/reports/${id}/freeze`, { method: "POST" }).catch(() => null);
+          if (res?.ok) found = (await getAssessment(id)) ?? found;
+        }
         if (active) setRecord(found);
       })
       .catch(() => {
@@ -140,7 +166,9 @@ export function ReportDocument({
   }, [id, initialAssessment, loadAttempt]);
 
   const result = useMemo<AssessmentResult | null>(() => {
-    if (!record || !bankReady) return null;
+    if (!record) return null;
+    if (frozen) return frozen.result;
+    if (!bankReady) return null;
     return scoreAssessment({
       child: record.child,
       assessedOn: record.assessedOn,
@@ -148,7 +176,7 @@ export function ReportDocument({
       details: record.details,
       stagesByDomain: record.stagesByDomain,
     });
-  }, [record, bankReady]);
+  }, [record, bankReady, frozen]);
 
   useEffect(() => {
     if (!record || !result) return;
@@ -171,7 +199,7 @@ export function ReportDocument({
   }, [searchParams]);
 
   if (loadError) return <div className="p-8 text-red-500">Failed to load report.</div>;
-  if (record === undefined || !bankReady || !cmsLoaded) return <div className="p-8 text-gray-500">Loading...</div>;
+  if (record === undefined || (!frozen && (!bankReady || !cmsLoaded))) return <div className="p-8 text-gray-500">Loading...</div>;
   if (record === null || result === null) return <div className="p-8 text-gray-500">Report not found.</div>;
 
   const child = record.child;
@@ -181,6 +209,9 @@ export function ReportDocument({
   const age = summariseAge(child.dob, record.assessedOn, child.gestationalWeeks);
   const startStage = stageForAge(age.assessedExact);
   const overallShown = scoreDisplay(result.overallDq ?? 0);
+  // The archived PDF is the frozen design (0041): once it exists the A4 view
+  // shows it instead of re-drawing the pages with today's layout.
+  const archivedPdf = frozen ? record.reportPdfUrl ?? null : null;
   const contact = record.contact ?? { phone: child.parentPhone ?? "", email: child.parentEmail ?? "" };
 
   const formatDate = (d: string) => {
@@ -237,6 +268,7 @@ export function ReportDocument({
   };
 
   return (
+    <FrozenReportProvider value={frozen}>
     <BrandOverride brand={brand}>
       <style dangerouslySetInnerHTML={{__html: `
         @media print {
@@ -368,6 +400,10 @@ export function ReportDocument({
             onShare={handleShare}
             onViewSheet={() => setViewMode("a4")}
             onDownload={() => {
+              if (archivedPdf) {
+                window.open(archivedPdf, "_blank", "noopener,noreferrer");
+                return;
+              }
               setViewMode("a4");
               window.setTimeout(() => window.print(), 100);
             }}
@@ -376,7 +412,21 @@ export function ReportDocument({
         </div>
 
         {/* ── A4 Clinical Document (for Print and when viewMode === 'a4') ── */}
-        <div className={`w-full ${viewMode === "a4" ? "block" : "hidden sm:block"} print:block`}>
+        {archivedPdf && viewMode === "a4" && (
+          <div className="no-print mx-auto w-full max-w-[850px] px-3">
+            <div className="mb-2 flex items-center justify-between gap-2">
+              <button type="button" onClick={() => setViewMode("cards")} className="rounded-lg border border-gray-300 bg-white px-3 py-2 text-xs font-bold text-gray-700 sm:hidden">
+                Back to summary
+              </button>
+              <a href={archivedPdf} target="_blank" rel="noopener noreferrer" className="ml-auto rounded-lg bg-[#4D1435] px-3 py-2 text-xs font-bold text-white">
+                Open PDF
+              </a>
+            </div>
+            <iframe src={`${archivedPdf}#toolbar=1&view=FitH`} title="Archived report" className="h-[80vh] min-h-[560px] w-full rounded-lg border border-gray-200 bg-white" />
+            <p className="mt-2 text-center text-xs text-gray-400">This is the report exactly as it was issued on completion.</p>
+          </div>
+        )}
+        <div className={`w-full ${archivedPdf ? "hidden" : viewMode === "a4" ? "block" : "hidden sm:block"} ${archivedPdf ? "" : "print:block"}`}>
         {viewMode === "a4" && (
           <div className="sm:hidden no-print mb-3 flex items-center justify-between gap-2 px-3">
             <button
@@ -413,18 +463,32 @@ export function ReportDocument({
             Competency tracking is a broad term that involves assessment of essential milestones in the areas of 6 human Competencies achieved in any child along the seven phases of brain development in the first six years of age. Major portion of the IQ is developed during this time span. Brain development is a cohesive all-competencies-inclusive process. No competency domain exists in isolation.
           </p>
 
-          <div className="mt-8 sm:mt-10 print:mt-6">
-            <h3 className="text-base sm:text-lg font-bold uppercase mb-4 sm:mb-6 print:mb-4 tracking-wider text-gray-500 text-center">THIS REPORT IS GENERATED FOR:</h3>
-            <div className="space-y-2.5 sm:space-y-4 print:space-y-2.5 text-[0.85rem] sm:text-[1rem] print:text-[13px] max-w-lg mx-auto">
-               <div className="flex border-b border-gray-300 pb-1.5 print:pb-1.5"><span className="font-bold w-32 sm:w-48 print:w-48 text-[#4D1435] shrink-0">Name:</span> <span className="font-medium text-gray-800">{child.name}</span></div>
-               <div className="flex border-b border-gray-300 pb-1.5 print:pb-1.5"><span className="font-bold w-32 sm:w-48 print:w-48 text-[#4D1435] shrink-0">Date of Birth:</span> <span className="font-medium text-gray-800">{formatDate(child.dob)}</span></div>
-               <div className="flex border-b border-gray-300 pb-1.5 print:pb-1.5"><span className="font-bold w-32 sm:w-48 print:w-48 text-[#4D1435] shrink-0">Gender:</span> <span className="font-medium capitalize text-gray-800">{child.gender === 'boy' ? 'Male' : child.gender === 'girl' ? 'Female' : child.gender}</span></div>
-               <div className="flex border-b border-gray-300 pb-1.5 print:pb-1.5"><span className="font-bold w-32 sm:w-48 print:w-48 text-[#4D1435] shrink-0">School/Clinic/Parent:</span> <span className="font-medium text-gray-800">{child.parentName || "-"}</span></div>
-               <div className="flex border-b border-gray-300 pb-1.5 print:pb-1.5"><span className="font-bold w-32 sm:w-48 print:w-48 text-[#4D1435] shrink-0">Assessment Date:</span> <span className="font-medium text-gray-800">{formatDate(record.assessedOn)}</span></div>
-               <div className="flex border-b border-gray-300 pb-1.5 print:pb-1.5"><span className="font-bold w-32 sm:w-48 print:w-48 text-[#4D1435] shrink-0">Reference:</span> <span className="font-medium text-gray-800">{child.reference || "-"}</span></div>
-               <div className="flex border-b border-gray-300 pb-1.5 print:pb-1.5"><span className="font-bold w-32 sm:w-48 print:w-48 text-[#4D1435] shrink-0">Mobile Number:</span> <span className="font-medium text-gray-800">{contact.phone || "-"}</span></div>
-               <div className="flex border-b border-gray-300 pb-1.5 print:pb-1.5"><span className="font-bold w-32 sm:w-48 print:w-48 text-[#4D1435] shrink-0">Email ID:</span> <span className="font-medium text-gray-800 break-all">{contact.email || "-"}</span></div>
-               <div className="flex border-b border-gray-300 pb-1.5 print:pb-1.5"><span className="font-bold w-32 sm:w-48 print:w-48 text-[#4D1435] shrink-0">Assessment Tool:</span> <span className="font-medium text-gray-800">{brand ? "ECCTR" : "KECCTR"} (Phase {startStage.roman})</span></div>
+          <div className="mt-8 sm:mt-10 print:mt-6 mx-auto w-full max-w-xl">
+            <p className="mb-2 text-center text-[11px] font-bold uppercase tracking-[0.18em] text-gray-500">This report is generated for</p>
+            <div className="overflow-hidden rounded-xl border border-gray-200 print:break-inside-avoid">
+              <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 bg-[#4D1435] px-4 py-3 text-white">
+                <p className="text-lg font-bold leading-tight sm:text-xl">{child.name}</p>
+                <p className="text-xs font-semibold text-white/80">{brand ? "ECCTR" : "KECCTR"} · Phase {startStage.roman}</p>
+              </div>
+              <dl className="grid grid-cols-2 gap-x-6 gap-y-3.5 px-4 py-4 text-[0.85rem] print:text-[12px] sm:text-sm">
+                {([
+                  ["Date of Birth", formatDate(child.dob)],
+                  ["Gender", child.gender === "boy" ? "Male" : child.gender === "girl" ? "Female" : child.gender],
+                  ["Assessment Date", formatDate(record.assessedOn)],
+                  ["Reference", child.reference || "—"],
+                  ["School / Clinic / Parent", child.parentName || "—"],
+                  ["Mobile Number", contact.phone || "—"],
+                ] as const).map(([label, value]) => (
+                  <div key={label} className="min-w-0">
+                    <dt className="text-[10px] font-bold uppercase tracking-wider text-[#4D1435]/70">{label}</dt>
+                    <dd className="mt-0.5 break-words font-semibold text-gray-900">{value}</dd>
+                  </div>
+                ))}
+                <div className="col-span-2 min-w-0 border-t border-gray-100 pt-3">
+                  <dt className="text-[10px] font-bold uppercase tracking-wider text-[#4D1435]/70">Email ID</dt>
+                  <dd className="mt-0.5 break-all font-semibold text-gray-900">{contact.email || "—"}</dd>
+                </div>
+              </dl>
             </div>
           </div>
         </A4Page>
@@ -775,6 +839,7 @@ export function ReportDocument({
 
       </main>
     </BrandOverride>
+    </FrozenReportProvider>
   );
 }
 

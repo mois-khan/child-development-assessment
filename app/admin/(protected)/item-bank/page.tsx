@@ -320,7 +320,11 @@ function ItemRow({
         <Button size="sm" variant="ghost" onClick={onEdit}>
           Edit
         </Button>
-        <ConfirmDeleteButton onConfirm={onDelete} />
+        <ConfirmDeleteButton
+          title="Delete this question?"
+          description="It is removed from the live question bank for new assessments. Completed reports are not affected."
+          onConfirm={onDelete}
+        />
       </div>
     </div>
   );

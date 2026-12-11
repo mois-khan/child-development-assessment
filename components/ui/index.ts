@@ -11,6 +11,7 @@ export * from "./primitives";
 export * from "./client";
 export * from "./layout";
 export * from "./confirm-delete-button";
+export * from "./ConfirmDialog";
 export * from "./error-state";
 export * from "./inline-banner";
 

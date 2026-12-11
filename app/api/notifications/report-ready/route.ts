@@ -3,6 +3,8 @@ import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
 import { notifyUser } from "@/lib/notifications/send";
 import { storeReportSnapshot } from "@/lib/storage/report-storage";
+import { freezeReport } from "@/lib/report-snapshot-server";
+import { getSupabaseServiceRoleClient } from "@/lib/supabase/server";
 
 // Rendering the report in headless Chrome and uploading it takes well over
 // Vercel's default function limit; without this the function is killed
@@ -57,6 +59,16 @@ export async function POST(request: Request) {
 
     if (!assessment || assessment.status !== "complete" || !child || child.profile_id !== user.id) {
       return NextResponse.json({ error: "Not found" }, { status: 404 });
+    }
+
+    // ── Step 0: Freeze the data ──────────────────────────────────────────────
+    // Scores, wording and cards are written to the database first, server-side
+    // and without a browser, so the report is fixed even if the PDF below
+    // fails. A failure here is logged, and the report page retries it.
+    try {
+      await freezeReport(getSupabaseServiceRoleClient(), assessmentId);
+    } catch (freezeErr) {
+      console.error("[report-ready] Freeze failed (will retry on view):", freezeErr);
     }
 
     // ── Step 1: Push notification ────────────────────────────────────────────

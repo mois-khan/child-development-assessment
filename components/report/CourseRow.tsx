@@ -5,6 +5,8 @@ import type { CourseRecommendation } from "@/lib/types/recommendations";
 import { getCourseRecommendations } from "@/lib/data/course-recommendations";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
 import { STAGE_BY_ID } from "@/content/stages";
+import { useFrozenReport } from "@/components/report/FrozenReportContext";
+import { frozenCoursesFor } from "@/lib/report-snapshot";
 
 interface CourseRowProps {
   stageId: string;
@@ -34,8 +36,16 @@ export function CourseRow({ stageId, childName }: CourseRowProps) {
   const [courses, setCourses] = useState<CourseRecommendation[]>([]);
   const [loading, setLoading] = useState(true);
 
+  const frozen = useFrozenReport();
+
   useEffect(() => {
     let active = true;
+    if (frozen) {
+      // A frozen report keeps the course it recommended.
+      setCourses(frozenCoursesFor(frozen, stageId));
+      setLoading(false);
+      return;
+    }
     if (!isSupabaseConfigured()) {
       setLoading(false);
       return;
@@ -54,7 +64,7 @@ export function CourseRow({ stageId, childName }: CourseRowProps) {
       });
 
     return () => { active = false; };
-  }, [stageId]);
+  }, [stageId, frozen]);
 
   if (loading) {
     return <div className="h-[180px] w-full rounded-2xl bg-gray-100 animate-pulse border border-gray-200 mt-2" />;

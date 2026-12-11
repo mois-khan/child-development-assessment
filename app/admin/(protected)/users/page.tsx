@@ -343,7 +343,13 @@ export default function UserManagementPage() {
 
             <div className="p-5 border-t border-line flex items-center justify-between gap-3">
               {editingUser.id !== session?.id ? (
-                <ConfirmDeleteButton onConfirm={handleRemove} label="Remove access" />
+                <ConfirmDeleteButton
+                  onConfirm={handleRemove}
+                  label="Remove access"
+                  title="Remove admin access?"
+                  description={`${editingUser?.email ?? "This person"} will no longer be able to open the admin portal.`}
+                  confirmLabel="Remove access"
+                />
               ) : (
                 <span className="text-xs text-ink-3">Can&rsquo;t remove your own access.</span>
               )}
