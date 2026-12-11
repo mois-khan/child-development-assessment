@@ -21,6 +21,16 @@ export async function primeCmsBank(): Promise<void> {
   loaded = true;
 }
 
+/**
+ * Replace the cache with a fixed set of blocks — a frozen report's own text
+ * (0041). Call invalidateCmsCache() when leaving it so the next page primes
+ * the live blocks again.
+ */
+export function seedCmsBank(blocks: Record<string, string>): void {
+  cmsCache = { ...blocks };
+  loaded = true;
+}
+
 export function cmsReady(): boolean {
   return loaded;
 }

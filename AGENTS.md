@@ -94,13 +94,23 @@ The CMS cache is a module-level singleton. Without priming, `getCmsText()` retur
 
 **Variables in CMS text:** `{name}` = child's name, `{domain}` = competence name.
 
-### 2.6 Report Immutability (Future Storage — Architecture Decision)
+### 2.6 Report Immutability (migration 0041 — CRITICAL)
 
-Reports will be stored as immutable HTML/PDF snapshots in Supabase Storage or Cloudflare R2.
-- Once a report is generated and stored, it MUST NOT change even if code/logic changes.
-- New reports use the latest design/logic; old reports serve from storage.
-- The `assessments` table has a `share_token` column for public share links.
-- Do NOT implement report re-generation without explicit instruction.
+A completed report is **frozen**: `assessments.report_snapshot` (jsonb, write-once) holds the child as reported,
+the scored result, the whole CMS text bank and the video/course cards. A frozen report renders from that and
+**nothing live** — changing scoring, CMS text, cards or the child's profile never touches it.
+- Built only by the server (`lib/report-snapshot-server.ts::freezeReport`, service role); the database refuses
+  `report_snapshot` / `report_pdf_url` from any user identity, makes both write-once, and locks a frozen
+  assessment's date, answers, stages, details and status (`guard_report_freeze`, `guard_frozen_responses`).
+- When: `/api/notifications/report-ready` freezes first (no browser needed), then archives the PDF. A report
+  that was never frozen is frozen the first time anyone opens it (`POST /api/reports/[id]/freeze`), or in bulk
+  with `npx tsx scripts/freeze-reports.ts --apply`.
+- The archived PDF (`report_pdf_url`, R2) is the frozen *design*: once it exists the A4 view shows it.
+- `ReportDocument` seeds the CMS cache from `snapshot.cms` and reads cards through `FrozenReportContext`.
+  Never add a new live read (CMS, bank, cards, profile) to the report without adding it to the snapshot
+  (bump `REPORT_SNAPSHOT_VERSION` if the shape changes).
+- Known limit: the narrative *templates* in `lib/narrative.ts` and the summary-card layout still run today's code
+  over the frozen data; only the PDF freezes layout.
 
 ---
 
@@ -176,6 +186,7 @@ children (+ reference)                   -- 0040: free text, printed on report p
 5. **Apply migration 0033**: seeds the page-2 parent guide (`report_guide_title`, `report_guide_1`..`5`, `report_guide_legend`); the report falls back to the same default text until then
 6. **Apply migration 0034**: adds the `domain_note_{domain}_a_minus_minus` blocks and updates the guide's page number
 7. **Apply migration 0035**: seeds the two video-section notes (the report falls back to the same default text until then)
+7a00. **Apply migration 0041**, deploy, then run `npx tsx scripts/freeze-reports.ts --apply` to freeze existing reports.
 7a0. **Apply migration 0040**: `children.reference`, school read access to its own parents' reports, `report_contact()`, and the legend's "Excellent" line. The new code needs it.
 7a. **Apply migrations 0037, 0038 + 0039 BEFORE deploying the franchise portal**: the admin Schools page and the
     auth provider read the new columns. Then follow `docs/school-portal-setup.md` (DNS, Vercel, env, auth redirect URLs).

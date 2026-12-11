@@ -1,6 +1,7 @@
 import { snapshotFromRow, type BrandSnapshot } from "@/lib/branding";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 import { BANK_VERSION } from "@/content/items";
+import { parseSnapshot, type ReportSnapshot } from "@/lib/report-snapshot";
 import { resolveReportContact, type ReportContact } from "@/lib/report-contact";
 import type { Assessment, Child, DomainCode, ResponseValue } from "@/lib/types";
 
@@ -14,6 +15,8 @@ export interface StoredAssessment extends Assessment {
   brand?: BrandSnapshot | null;
   /** Mobile and email for page 1: the parent's, or the guardian's for a school-owned child. */
   contact?: ReportContact;
+  /** The frozen report (0041). When present the report renders from this and nothing live. */
+  frozen?: ReportSnapshot;
 }
 
 
@@ -119,6 +122,7 @@ export async function getAssessment(id: string): Promise<StoredAssessment | null
     completedAt: a.completed_at ?? undefined,
     // report_pdf_url is added in migration 0027; cast until Supabase types are regenerated
     reportPdfUrl: (a as any).report_pdf_url ?? null,
+    frozen: parseSnapshot((a as any).report_snapshot) ?? undefined,
   };
 }
 

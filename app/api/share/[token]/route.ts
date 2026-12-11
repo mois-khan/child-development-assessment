@@ -1,5 +1,6 @@
 import { snapshotFromRow } from "@/lib/branding";
 import { resolveReportContact } from "@/lib/report-contact";
+import { parseSnapshot } from "@/lib/report-snapshot";
 import { NextResponse } from "next/server";
 import { getSupabaseServiceRoleClient } from "@/lib/supabase/server";
 import type { ResponseValue } from "@/lib/types";
@@ -56,7 +57,10 @@ export async function GET(
       { parentPhone: child.parent_phone ?? undefined, parentEmail: child.parent_email ?? undefined },
     );
 
+    const frozen = parseSnapshot((a as any).report_snapshot);
+
     const storedAssessment = {
+      frozen: frozen ?? undefined,
       id: a.id,
       child: {
         id: child.id,

@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment, use, useEffect, useMemo, useState } from "react";
+import { Fragment, use, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { DOMAINS, DOMAIN_BY_CODE, INPUT_DOMAINS, OUTPUT_DOMAINS } from "@/content/domains";
 import { formatAge, formatExactAge, summariseAge } from "@/lib/age";
@@ -12,7 +12,8 @@ import { BrandMark } from "@/components/brand/BrandMark";
 import { BrandOverride } from "@/components/brand/BrandProvider";
 import { STATUS_SEVERITY, STATUSES, scoreAssessment, scoreDisplay, videoMilestones } from "@/lib/scoring";
 import { itemBankReady, primeItemBank } from "@/lib/item-bank";
-import { primeCmsBank, cmsReady } from "@/lib/cms";
+import { primeCmsBank, cmsReady, seedCmsBank, invalidateCmsCache } from "@/lib/cms";
+import { FrozenReportProvider } from "@/components/report/FrozenReportContext";
 import { stageForAge, stageProgressForAge } from "@/lib/stage";
 import { getAssessment, type StoredAssessment } from "@/lib/store";
 import type {
@@ -80,7 +81,24 @@ export function ReportDocument({
   initialAssessment?: StoredAssessment | null;
 }) {
   const searchParams = useSearchParams();
-  const [record, setRecord] = useState<StoredAssessment | null | undefined>(initialAssessment ?? undefined);
+  const [liveRecord, setRecord] = useState<StoredAssessment | null | undefined>(initialAssessment ?? undefined);
+  // A frozen report (0041) is drawn from its own copy of the child, the scored
+  // result, the CMS text and the cards — nothing that can change afterwards.
+  const frozen = liveRecord?.frozen ?? null;
+  const record = useMemo<StoredAssessment | null | undefined>(
+    () =>
+      liveRecord && frozen
+        ? { ...liveRecord, ...frozen.record, shareToken: liveRecord.shareToken, reportPdfUrl: liveRecord.reportPdfUrl, frozen }
+        : liveRecord,
+    [liveRecord, frozen],
+  );
+  // Seed during render so every string below reads the frozen wording; hand
+  // the cache back to the live blocks when this report goes away.
+  useMemo(() => {
+    if (frozen) seedCmsBank(frozen.cms);
+  }, [frozen]);
+  useEffect(() => () => { if (frozen) invalidateCmsCache(); }, [frozen]);
+  const freezeAsked = useRef(false);
   const [loadError, setLoadError] = useState(false);
   const [loadAttempt, setLoadAttempt] = useState(0);
   const [bankReady, setBankReady] = useState(itemBankReady());
@@ -130,7 +148,15 @@ export function ReportDocument({
     let active = true;
     setLoadError(false);
     getAssessment(id)
-      .then(found => {
+      .then(async found => {
+        // A report finished before freezing existed (or whose freeze failed)
+        // is frozen the first time anyone opens it. The server builds it; we
+        // only ask.
+        if (found && found.completedAt && !found.frozen && !freezeAsked.current) {
+          freezeAsked.current = true;
+          const res = await fetch(`/api/reports/${id}/freeze`, { method: "POST" }).catch(() => null);
+          if (res?.ok) found = (await getAssessment(id)) ?? found;
+        }
         if (active) setRecord(found);
       })
       .catch(() => {
@@ -140,7 +166,9 @@ export function ReportDocument({
   }, [id, initialAssessment, loadAttempt]);
 
   const result = useMemo<AssessmentResult | null>(() => {
-    if (!record || !bankReady) return null;
+    if (!record) return null;
+    if (frozen) return frozen.result;
+    if (!bankReady) return null;
     return scoreAssessment({
       child: record.child,
       assessedOn: record.assessedOn,
@@ -148,7 +176,7 @@ export function ReportDocument({
       details: record.details,
       stagesByDomain: record.stagesByDomain,
     });
-  }, [record, bankReady]);
+  }, [record, bankReady, frozen]);
 
   useEffect(() => {
     if (!record || !result) return;
@@ -171,7 +199,7 @@ export function ReportDocument({
   }, [searchParams]);
 
   if (loadError) return <div className="p-8 text-red-500">Failed to load report.</div>;
-  if (record === undefined || !bankReady || !cmsLoaded) return <div className="p-8 text-gray-500">Loading...</div>;
+  if (record === undefined || (!frozen && (!bankReady || !cmsLoaded))) return <div className="p-8 text-gray-500">Loading...</div>;
   if (record === null || result === null) return <div className="p-8 text-gray-500">Report not found.</div>;
 
   const child = record.child;
@@ -181,6 +209,9 @@ export function ReportDocument({
   const age = summariseAge(child.dob, record.assessedOn, child.gestationalWeeks);
   const startStage = stageForAge(age.assessedExact);
   const overallShown = scoreDisplay(result.overallDq ?? 0);
+  // The archived PDF is the frozen design (0041): once it exists the A4 view
+  // shows it instead of re-drawing the pages with today's layout.
+  const archivedPdf = frozen ? record.reportPdfUrl ?? null : null;
   const contact = record.contact ?? { phone: child.parentPhone ?? "", email: child.parentEmail ?? "" };
 
   const formatDate = (d: string) => {
@@ -237,6 +268,7 @@ export function ReportDocument({
   };
 
   return (
+    <FrozenReportProvider value={frozen}>
     <BrandOverride brand={brand}>
       <style dangerouslySetInnerHTML={{__html: `
         @media print {
@@ -368,6 +400,10 @@ export function ReportDocument({
             onShare={handleShare}
             onViewSheet={() => setViewMode("a4")}
             onDownload={() => {
+              if (archivedPdf) {
+                window.open(archivedPdf, "_blank", "noopener,noreferrer");
+                return;
+              }
               setViewMode("a4");
               window.setTimeout(() => window.print(), 100);
             }}
@@ -376,7 +412,21 @@ export function ReportDocument({
         </div>
 
         {/* ── A4 Clinical Document (for Print and when viewMode === 'a4') ── */}
-        <div className={`w-full ${viewMode === "a4" ? "block" : "hidden sm:block"} print:block`}>
+        {archivedPdf && viewMode === "a4" && (
+          <div className="no-print mx-auto w-full max-w-[850px] px-3">
+            <div className="mb-2 flex items-center justify-between gap-2">
+              <button type="button" onClick={() => setViewMode("cards")} className="rounded-lg border border-gray-300 bg-white px-3 py-2 text-xs font-bold text-gray-700 sm:hidden">
+                Back to summary
+              </button>
+              <a href={archivedPdf} target="_blank" rel="noopener noreferrer" className="ml-auto rounded-lg bg-[#4D1435] px-3 py-2 text-xs font-bold text-white">
+                Open PDF
+              </a>
+            </div>
+            <iframe src={`${archivedPdf}#toolbar=1&view=FitH`} title="Archived report" className="h-[80vh] min-h-[560px] w-full rounded-lg border border-gray-200 bg-white" />
+            <p className="mt-2 text-center text-xs text-gray-400">This is the report exactly as it was issued on completion.</p>
+          </div>
+        )}
+        <div className={`w-full ${archivedPdf ? "hidden" : viewMode === "a4" ? "block" : "hidden sm:block"} ${archivedPdf ? "" : "print:block"}`}>
         {viewMode === "a4" && (
           <div className="sm:hidden no-print mb-3 flex items-center justify-between gap-2 px-3">
             <button
@@ -775,6 +825,7 @@ export function ReportDocument({
 
       </main>
     </BrandOverride>
+    </FrozenReportProvider>
   );
 }
 
