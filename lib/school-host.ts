@@ -3,7 +3,8 @@
  * so middleware.ts stays thin and every rule is unit-tested.
  *
  * One host for every franchise school (spec approach A):
- *   school.<domain>/            → school staff sign-in      (/school-portal)
+ *   school.<domain>/            → school landing page       (/school-portal)
+ *   school.<domain>/join        → school staff sign-in      (/school-portal/sign-in)
  *   school.<domain>/<slug>      → that school's parent page (/s/<slug>)
  *   school.<domain>/<slug>/join → parent sign-up            (/s/<slug>/join)
  * Everything else (/dashboard, /school, /report/…) is the same app, rendered
@@ -34,7 +35,8 @@ export function isSchoolHost(host: string | null, schoolHost: string | null = co
 
 /** Internal path to serve for a school-host path, or null to pass through. */
 export function routeSchoolHost(pathname: string): { rewrite: string } | null {
-  if (pathname === "/" || pathname === "/join") return { rewrite: "/school-portal" };
+  if (pathname === "/") return { rewrite: "/school-portal" };
+  if (pathname === "/join") return { rewrite: "/school-portal/sign-in" };
   const parts = pathname.split("/").filter(Boolean);
   if (parts.length === 0 || parts.length > 2) return null;
   const [slug, rest] = parts;
@@ -67,6 +69,7 @@ export function schoolHostUrl(path: string, schoolHost: string | null = configur
  */
 export function publicSchoolPath(pathname: string): string | null {
   if (pathname === "/school-portal") return "/";
+  if (pathname === "/school-portal/sign-in") return "/join";
   const m = pathname.match(/^\/s\/([^/]+)(\/join)?\/?$/);
   if (!m || !isValidSlug(m[1])) return null;
   return `/${m[1]}${m[2] ?? ""}`;

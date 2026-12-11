@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 import { Card, Button, domainColor, domainName, InlineBanner, useBanner } from "@/components/ui";
 import { ADMIN_DOMAINS } from "@/lib/admin/content";
+import { GENERAL_GROUPS, describeBlock, sortDomainBlocks } from "@/lib/admin/cms-labels";
 import { invalidateCmsCache } from "@/lib/cms";
 import { IconCheck, IconShield, IconVisual, IconAuditory, IconTactile, IconMobility, IconLanguage, IconManual } from "@/components/ui/icons";
 
@@ -70,23 +71,19 @@ export default function CmsContentPage() {
     );
   }
 
-  const filteredBlocks = blocks.filter(b => {
+  const tabBlocks = blocks.filter(b => {
     if (activeTab === "general") return !b.id.startsWith("domain_note_");
     return b.id.startsWith(`domain_note_${activeTab}_`);
   });
-
-  function getGradeHeading(id: string) {
-    if (id.endsWith("_a_plus_plus")) return "Grade A++ (Beyond Expectation)";
-    if (id.endsWith("_a_plus")) return "Grade A+ (Exceeding)";
-    if (id.endsWith("_severely_weak")) return "Severely weak (Immediate Support)";
-    if (id.endsWith("_extremely_weak")) return "Extremely weak (Prompt Support)";
-    if (id.endsWith("_very_weak")) return "Very weak (Focused Support)";
-    if (id.endsWith("_a_minus_minus")) return "Grade A- - (Mild Developmental Gap)";
-    if (id.endsWith("_a_minus")) return "Grade A- (Slightly Below Age Level)";
-    if (id.endsWith("_a")) return "Grade A (On Track)";
-    if (id === "report_disclaimer") return "Report Disclaimer";
-    return id;
-  }
+  const filteredBlocks = activeTab === "general" ? tabBlocks : sortDomainBlocks(tabBlocks);
+  // General settings are shown in sections, in the order the report prints.
+  const sections: { heading: string | null; blocks: CmsBlock[] }[] =
+    activeTab === "general"
+      ? GENERAL_GROUPS.map((heading) => ({
+          heading,
+          blocks: filteredBlocks.filter((b) => describeBlock(b.id).group === heading),
+        })).filter((g) => g.blocks.length > 0)
+      : [{ heading: null, blocks: filteredBlocks }];
 
   const DOMAIN_ICONS: Record<string, React.ReactNode> = {
     vision: <IconVisual size={20} />,
@@ -165,33 +162,46 @@ export default function CmsContentPage() {
             </div>
           )}
 
-          <div className="space-y-6">
-            {filteredBlocks.map((block) => (
-              <Card key={block.id} className="overflow-hidden border border-line p-0 shadow-sm transition-shadow hover:shadow-md">
-                <div className="border-b border-line bg-surface/50 px-6 py-4">
-                  <h2 className="text-lg font-bold text-ink">{getGradeHeading(block.id)}</h2>
-                  {block.description && <p className="mt-1 text-sm text-ink-3">{block.description}</p>}
-                </div>
-                
-                <div className="p-6">
-                  <textarea
-                    className="field min-h-[140px] resize-y leading-relaxed text-ink"
-                    value={block.content}
-                    onChange={(e) => updateBlock(block.id, e.target.value)}
-                  />
-                  
-                  <div className="mt-4 flex justify-end">
-                    <Button 
-                      onClick={() => handleSave(block)} 
-                      disabled={savingId === block.id}
-                      variant="primary"
-                      className="px-8 font-bold"
-                    >
-                      {savingId === block.id ? "Saving..." : "Save Changes"}
-                    </Button>
-                  </div>
-                </div>
-              </Card>
+          <div className="space-y-8">
+            {sections.map((section) => (
+              <section key={section.heading ?? "blocks"} className="space-y-4">
+                {section.heading && (
+                  <h2 className="text-xs font-bold uppercase tracking-widest text-ink-3">{section.heading}</h2>
+                )}
+                {section.blocks.map((block) => {
+                  const info = describeBlock(block.id);
+                  const variables = block.description?.match(/Variables?:[^.]*/)?.[0];
+                  return (
+                    <Card key={block.id} className="overflow-hidden border border-line p-0 shadow-sm transition-shadow hover:shadow-md">
+                      <div className="border-b border-line bg-surface/50 px-6 py-4">
+                        <h3 className="text-base font-bold text-ink">{info.title}</h3>
+                        {info.where && <p className="mt-1 text-sm text-ink-3">{info.where}</p>}
+                        {variables && <p className="mt-1 text-xs text-ink-4">{variables.replace(/^Variables?:/, "You can use:")}</p>}
+                      </div>
+
+                      <div className="p-6">
+                        <textarea
+                          aria-label={info.title}
+                          className="field min-h-[120px] resize-y leading-relaxed text-ink"
+                          value={block.content}
+                          onChange={(e) => updateBlock(block.id, e.target.value)}
+                        />
+
+                        <div className="mt-4 flex justify-end">
+                          <Button
+                            onClick={() => handleSave(block)}
+                            disabled={savingId === block.id}
+                            variant="primary"
+                            className="px-8 font-bold"
+                          >
+                            {savingId === block.id ? "Saving..." : "Save Changes"}
+                          </Button>
+                        </div>
+                      </div>
+                    </Card>
+                  );
+                })}
+              </section>
             ))}
 
             {filteredBlocks.length === 0 && (

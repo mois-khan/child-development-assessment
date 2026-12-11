@@ -4,7 +4,7 @@ import type { AssessmentResult, Child, DomainScore } from "./types";
 import { formatAge, formatExactAge } from "./age";
 import { getCmsText } from "./cms";
 import type { BrandSnapshot } from "./branding";
-import { laggingMilestones, needsMedicalConsultation, videoMilestones } from "./scoring";
+import { scoreDisplay, laggingMilestones, needsMedicalConsultation, videoMilestones } from "./scoring";
 
 export function headline(result: AssessmentResult, child: Child): string {
   const name = child.name;
@@ -139,6 +139,16 @@ export function domainNote(score: DomainScore, child: Child): string {
   const domainName = plainDomain(score.domain);
 
   const vars = { name, domain: domainName };
+
+  // Above 140% the report prints "Excellent" instead of a grade (scoreDisplay),
+  // so it gets its own wording rather than the A++ text.
+  if (scoreDisplay(score.percent * 100).excellent) {
+    return getCmsText(
+      `domain_note_${domainCode}_excellent`,
+      `${name} shows excellent, far-beyond-age progress in the ${domainName} competence.`,
+      vars,
+    );
+  }
 
   switch (score.status) {
     case "A++":
@@ -398,6 +408,12 @@ export function overallSummary(result: AssessmentResult, child: Child, brand: Br
     grade: gradeText[result.overallStatus],
     age: formatExactAge(result.assessedExactMonths)
   };
+  if (scoreDisplay(result.overallDq ?? 0).excellent) {
+    const excellentText = "The KECCTRA report indicates that {name} is developing excellently, far beyond expectation for his/her age.";
+    return brand
+      ? schoolText("report_overall_summary_excellent", excellentText, vars)
+      : getCmsText("report_overall_summary_excellent", excellentText, vars);
+  }
   return brand
     ? schoolText("report_overall_summary", defaultText, vars)
     : getCmsText("report_overall_summary", defaultText, vars);

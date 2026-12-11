@@ -33,6 +33,9 @@ const DOMAINS = [
 ];
 
 const GRADE_TEMPLATES = {
+  excellent: (domainName) =>
+    `{name} shows excellent, far-beyond-age progress in the ${domainName} competence.`,
+
   a_plus_plus: (domainName) =>
     `{name} demonstrates a much-beyond-age progress in the ${domainName} competence. This is a very positive sign. Continued support and consistent routine at this crucial juncture will enhance this progress further. Please follow the recommendations given in the overall result section of this report.`,
 
@@ -59,6 +62,7 @@ const GRADE_TEMPLATES = {
 };
 
 const GRADE_DESCRIPTIONS = {
+  excellent:   'Excellent — shown when score is above 140%',
   a_plus_plus: 'Grade: A++ (Highly Advanced) — shown when score > 120%',
   a_plus:      'Grade: A+ (Advanced) — shown when score 101–120%',
   a:           'Grade: A (On Track) — shown when score is exactly 100%',
@@ -88,6 +92,12 @@ async function run() {
     id: 'report_disclaimer',
     description: 'Disclaimer shown at the bottom of Page 5 of every report.',
     content: `This is a developmental screening tool, not a diagnosis. It is based on parent report and is designed to show where a child may benefit from extra support or a closer look by a professional. It cannot diagnose any condition. If you have concerns about your child's development, speak to your doctor, whatever this report says.`,
+  });
+
+  blocks.push({
+    id: 'report_overall_summary_excellent',
+    description: 'The overall summary sentence when the overall score is above 140% ("Excellent"). Variables: {name}, {age}.',
+    content: 'The KECCTRA report indicates that {name} is developing excellently, far beyond expectation for his/her age.',
   });
 
   blocks.push({

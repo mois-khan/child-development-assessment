@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { getSchoolDetail, listSchools, inviteSchool, resetSchoolPassword, type AdminSchool } from "@/lib/data/schools";
 import { exportAllSchools, exportSchoolRoster } from "@/lib/export/schools-xlsx";
-import { Badge, Button, Card, IconClose, IconDownload, InlineBanner, useBanner } from "@/components/ui";
+import { Badge, Button, Card, IconClose, IconDownload, InlineBanner, useBanner, useConfirm } from "@/components/ui";
 import { isValidSlug, suggestSlug } from "@/lib/branding";
 import { schoolHostUrl } from "@/lib/school-host";
 import type { ParentPayment } from "@/lib/supabase/database.types";
@@ -72,6 +72,7 @@ export default function SchoolsPage() {
     { email: string; password: string; phone: string; schoolName: string; slug: string; emailed: boolean } | null
   >(null);
   const [resettingId, setResettingId] = useState<string | null>(null);
+  const { confirm, dialog } = useConfirm();
   const [downloadingId, setDownloadingId] = useState<string | null>(null);
   const [downloadingAll, setDownloadingAll] = useState(false);
 
@@ -158,6 +159,12 @@ export default function SchoolsPage() {
   };
 
   const handleResend = async (s: AdminSchool) => {
+    const ok = await confirm({
+      title: `Reset ${s.schoolName}'s password?`,
+      description: "Their current password stops working at once and a new one is generated for you to send them.",
+      confirmLabel: "Reset password",
+    });
+    if (!ok) return;
     setResettingId(s.id);
     try {
       const newPassword = generatePassword();
@@ -179,6 +186,7 @@ export default function SchoolsPage() {
 
   return (
     <>
+      {dialog}
       <InlineBanner message={banner.message} onDismiss={banner.clear} />
 
       {createdCredentials && (() => {

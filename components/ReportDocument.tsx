@@ -463,18 +463,32 @@ export function ReportDocument({
             Competency tracking is a broad term that involves assessment of essential milestones in the areas of 6 human Competencies achieved in any child along the seven phases of brain development in the first six years of age. Major portion of the IQ is developed during this time span. Brain development is a cohesive all-competencies-inclusive process. No competency domain exists in isolation.
           </p>
 
-          <div className="mt-8 sm:mt-10 print:mt-6">
-            <h3 className="text-base sm:text-lg font-bold uppercase mb-4 sm:mb-6 print:mb-4 tracking-wider text-gray-500 text-center">THIS REPORT IS GENERATED FOR:</h3>
-            <div className="space-y-2.5 sm:space-y-4 print:space-y-2.5 text-[0.85rem] sm:text-[1rem] print:text-[13px] max-w-lg mx-auto">
-               <div className="flex border-b border-gray-300 pb-1.5 print:pb-1.5"><span className="font-bold w-32 sm:w-48 print:w-48 text-[#4D1435] shrink-0">Name:</span> <span className="font-medium text-gray-800">{child.name}</span></div>
-               <div className="flex border-b border-gray-300 pb-1.5 print:pb-1.5"><span className="font-bold w-32 sm:w-48 print:w-48 text-[#4D1435] shrink-0">Date of Birth:</span> <span className="font-medium text-gray-800">{formatDate(child.dob)}</span></div>
-               <div className="flex border-b border-gray-300 pb-1.5 print:pb-1.5"><span className="font-bold w-32 sm:w-48 print:w-48 text-[#4D1435] shrink-0">Gender:</span> <span className="font-medium capitalize text-gray-800">{child.gender === 'boy' ? 'Male' : child.gender === 'girl' ? 'Female' : child.gender}</span></div>
-               <div className="flex border-b border-gray-300 pb-1.5 print:pb-1.5"><span className="font-bold w-32 sm:w-48 print:w-48 text-[#4D1435] shrink-0">School/Clinic/Parent:</span> <span className="font-medium text-gray-800">{child.parentName || "-"}</span></div>
-               <div className="flex border-b border-gray-300 pb-1.5 print:pb-1.5"><span className="font-bold w-32 sm:w-48 print:w-48 text-[#4D1435] shrink-0">Assessment Date:</span> <span className="font-medium text-gray-800">{formatDate(record.assessedOn)}</span></div>
-               <div className="flex border-b border-gray-300 pb-1.5 print:pb-1.5"><span className="font-bold w-32 sm:w-48 print:w-48 text-[#4D1435] shrink-0">Reference:</span> <span className="font-medium text-gray-800">{child.reference || "-"}</span></div>
-               <div className="flex border-b border-gray-300 pb-1.5 print:pb-1.5"><span className="font-bold w-32 sm:w-48 print:w-48 text-[#4D1435] shrink-0">Mobile Number:</span> <span className="font-medium text-gray-800">{contact.phone || "-"}</span></div>
-               <div className="flex border-b border-gray-300 pb-1.5 print:pb-1.5"><span className="font-bold w-32 sm:w-48 print:w-48 text-[#4D1435] shrink-0">Email ID:</span> <span className="font-medium text-gray-800 break-all">{contact.email || "-"}</span></div>
-               <div className="flex border-b border-gray-300 pb-1.5 print:pb-1.5"><span className="font-bold w-32 sm:w-48 print:w-48 text-[#4D1435] shrink-0">Assessment Tool:</span> <span className="font-medium text-gray-800">{brand ? "ECCTR" : "KECCTR"} (Phase {startStage.roman})</span></div>
+          <div className="mt-8 sm:mt-10 print:mt-6 mx-auto w-full max-w-xl">
+            <p className="mb-2 text-center text-[11px] font-bold uppercase tracking-[0.18em] text-gray-500">This report is generated for</p>
+            <div className="overflow-hidden rounded-xl border border-gray-200 print:break-inside-avoid">
+              <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 bg-[#4D1435] px-4 py-3 text-white">
+                <p className="text-lg font-bold leading-tight sm:text-xl">{child.name}</p>
+                <p className="text-xs font-semibold text-white/80">{brand ? "ECCTR" : "KECCTR"} · Phase {startStage.roman}</p>
+              </div>
+              <dl className="grid grid-cols-2 gap-x-6 gap-y-3.5 px-4 py-4 text-[0.85rem] print:text-[12px] sm:text-sm">
+                {([
+                  ["Date of Birth", formatDate(child.dob)],
+                  ["Gender", child.gender === "boy" ? "Male" : child.gender === "girl" ? "Female" : child.gender],
+                  ["Assessment Date", formatDate(record.assessedOn)],
+                  ["Reference", child.reference || "—"],
+                  ["School / Clinic / Parent", child.parentName || "—"],
+                  ["Mobile Number", contact.phone || "—"],
+                ] as const).map(([label, value]) => (
+                  <div key={label} className="min-w-0">
+                    <dt className="text-[10px] font-bold uppercase tracking-wider text-[#4D1435]/70">{label}</dt>
+                    <dd className="mt-0.5 break-words font-semibold text-gray-900">{value}</dd>
+                  </div>
+                ))}
+                <div className="col-span-2 min-w-0 border-t border-gray-100 pt-3">
+                  <dt className="text-[10px] font-bold uppercase tracking-wider text-[#4D1435]/70">Email ID</dt>
+                  <dd className="mt-0.5 break-all font-semibold text-gray-900">{contact.email || "—"}</dd>
+                </div>
+              </dl>
             </div>
           </div>
         </A4Page>

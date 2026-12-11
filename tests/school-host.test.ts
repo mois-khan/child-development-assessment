@@ -19,9 +19,9 @@ describe("isSchoolHost", () => {
 });
 
 describe("routeSchoolHost", () => {
-  test("root and /join open the school sign-in", () => {
+  test("root opens the school landing page and /join the sign-in", () => {
     assert.deepEqual(routeSchoolHost("/"), { rewrite: "/school-portal" });
-    assert.deepEqual(routeSchoolHost("/join"), { rewrite: "/school-portal" });
+    assert.deepEqual(routeSchoolHost("/join"), { rewrite: "/school-portal/sign-in" });
   });
   test("a school's link opens its parent landing and sign-up", () => {
     assert.deepEqual(routeSchoolHost("/vip-intl"), { rewrite: "/s/vip-intl" });
@@ -63,6 +63,7 @@ describe("publicSchoolPath", () => {
     assert.equal(publicSchoolPath("/s/vip-intl"), "/vip-intl");
     assert.equal(publicSchoolPath("/s/vip-intl/join"), "/vip-intl/join");
     assert.equal(publicSchoolPath("/school-portal"), "/");
+    assert.equal(publicSchoolPath("/school-portal/sign-in"), "/join");
   });
   test("other paths are not school pages", () => {
     assert.equal(publicSchoolPath("/school"), null);

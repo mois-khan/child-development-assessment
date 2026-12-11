@@ -8,7 +8,7 @@ import Link from "next/link";
 import type { MembershipStatus } from "@/lib/supabase/database.types";
 import { SchoolTabs, SuspendedNotice } from "@/components/school/SchoolTabs";
 import { OriginTag } from "@/components/OriginTag";
-import { Badge, Button, Card, Footer, LoadError, Section, Shell, TopBar } from "@/components/ui";
+import { Badge, Button, Card, Footer, LoadError, Section, Shell, TopBar, useConfirm } from "@/components/ui";
 
 const fmt = (d: string) => new Date(d).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
 
@@ -37,6 +37,7 @@ export default function SchoolParentsPage() {
   const [failed, setFailed] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const { confirm, dialog } = useConfirm();
 
   const load = useCallback(() => {
     setFailed(false);
@@ -56,7 +57,14 @@ export default function SchoolParentsPage() {
   }, [profile, load]);
 
   async function decide(m: SchoolMember, status: "approved" | "removed") {
-    if (status === "removed" && !window.confirm(`Remove ${m.fullName || m.email} from your school? Their new reports will no longer carry your branding.`)) {
+    if (
+      status === "removed" &&
+      !(await confirm({
+        title: `Remove ${m.fullName || m.email}?`,
+        description: "They leave your school. Their new reports will no longer carry your branding; reports already completed keep it.",
+        confirmLabel: "Remove",
+      }))
+    ) {
       return;
     }
     setBusy(m.profileId);
@@ -75,6 +83,7 @@ export default function SchoolParentsPage() {
 
   return (
     <>
+      {dialog}
       <TopBar />
       <main className="pb-4">
         <SchoolTabs />

@@ -210,20 +210,18 @@ export default function SchoolDashboardPage() {
 
                 {!loading && (
                   <div className="mt-6 flex flex-wrap items-center gap-3">
-                    <ButtonLink
-                      href={totals.students === 0 ? "/children?new=1" : "/children"}
-                      variant="sun"
-                      iconRight={<IconArrowRight size={17} />}
-                    >
-                      {totals.students === 0 ? "Add your first student" : "Manage students"}
+                    <ButtonLink href="/children?new=1" variant="sun" iconRight={<IconArrowRight size={17} />}>
+                      {totals.students === 0 ? "Add your first student" : "Add a student"}
                     </ButtonLink>
-                    <Link
-                      href="/children"
-                      className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-4 py-2 text-sm font-bold text-white backdrop-blur-sm transition-colors hover:bg-white/25"
-                    >
-                      Full student list
-                      <IconChevronRight size={15} />
-                    </Link>
+                    {totals.students > 0 && (
+                      <Link
+                        href="/children"
+                        className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-4 py-2 text-sm font-bold text-white backdrop-blur-sm transition-colors hover:bg-white/25"
+                      >
+                        All students
+                        <IconChevronRight size={15} />
+                      </Link>
+                    )}
                   </div>
                 )}
               </div>

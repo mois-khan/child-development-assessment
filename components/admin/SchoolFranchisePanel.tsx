@@ -11,7 +11,7 @@ import {
 } from "@/lib/data/school-brand";
 import type { AdminSchool } from "@/lib/data/schools";
 import { schoolHostUrl } from "@/lib/school-host";
-import { Badge, Button, Card } from "@/components/ui";
+import { Badge, Button, Card, useConfirm } from "@/components/ui";
 
 type BrandForm = {
   slug: string;
@@ -78,14 +78,18 @@ export function SchoolFranchisePanel({
     }
   }
 
-  function saveBrand(e: React.FormEvent) {
+  const { confirm, dialog } = useConfirm();
+
+  async function saveBrand(e: React.FormEvent) {
     e.preventDefault();
     if (!brand || !form) return;
     if (
       form.slug !== brand.slug &&
-      !window.confirm(
-        `Change the link from /${brand.slug} to /${form.slug}? Links and QR codes already printed or shared with parents will stop working.`,
-      )
+      !(await confirm({
+        title: "Change the school's link?",
+        description: `/${brand.slug} becomes /${form.slug}. Links and QR codes already printed or shared with parents will stop working.`,
+        confirmLabel: "Change link",
+      }))
     ) {
       return;
     }
@@ -102,12 +106,18 @@ export function SchoolFranchisePanel({
     });
   }
 
-  function toggleStatus() {
+  async function toggleStatus() {
     const suspend = school.status === "active";
-    const question = suspend
-      ? `Suspend ${school.schoolName}? The school is locked out, its link stops working, and its parents' new reports are unbranded. Existing reports keep their branding.`
-      : `Reactivate ${school.schoolName}?`;
-    if (!window.confirm(question)) return;
+    const ok = await confirm(
+      suspend
+        ? {
+            title: `Suspend ${school.schoolName}?`,
+            description: "The school is locked out, its link stops working, and its parents' new reports are unbranded. Existing reports keep their branding.",
+            confirmLabel: "Suspend school",
+          }
+        : { title: `Reactivate ${school.schoolName}?`, confirmLabel: "Reactivate", tone: "neutral" },
+    );
+    if (!ok) return;
     run("status", () => setSchoolStatus(school.id, suspend ? "suspended" : "active"));
   }
 
@@ -131,6 +141,7 @@ export function SchoolFranchisePanel({
 
   return (
     <div className="grid gap-6 lg:grid-cols-[1fr_18rem]">
+      {dialog}
       <Card variant="clay" className="!p-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 className="text-lg font-bold">Branding</h2>
@@ -209,15 +220,18 @@ export function SchoolFranchisePanel({
                   name={`payment-${school.id}`}
                   checked={school.parentPayment === value}
                   disabled={busy !== null}
-                  onChange={() => {
+                  onChange={async () => {
                     // 0039 moves parents who joined while parents paid back to
                     // "pending": the school then approves the ones it will pay for.
                     if (
                       value === "school_covers" &&
                       school.memberCount > 0 &&
-                      !window.confirm(
-                        `The school will pay for parents it approves. The ${school.memberCount} parent(s) who joined while parents paid will wait for the school's approval. Continue?`,
-                      )
+                      !(await confirm({
+                        title: "Let the school cover payment?",
+                        description: `The school will pay for parents it approves. The ${school.memberCount} parent(s) who joined while parents paid will wait for the school's approval.`,
+                        confirmLabel: "Continue",
+                        tone: "neutral",
+                      }))
                     ) return;
                     run("payment", () => setParentPayment(school.id, value));
                   }}
